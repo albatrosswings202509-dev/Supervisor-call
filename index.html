@@ -1,963 +1,287 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supervisor Call Analytics | Royal Cyber Theme</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-base: #0a0e1a;
-            --bg-card: rgba(18, 24, 38, 0.85);
-            --border-glow: rgba(0, 242, 254, 0.25);
-            --text-main: #f1f5f9;
-            --text-muted: #94a3b8;
-            --cyan: #00f2fe;
-            --violet: #8b5cf6;
-            --blue: #3b82f6;
-            --success: #10b981;
-            --danger: #f43f5e;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
-        body { background-color: var(--bg-base); color: var(--text-main); display: flex; min-height: 100vh; overflow-x: hidden; }
-
-        /* Left Sidebar */
-        aside {
-            width: 260px;
-            background: rgba(10, 14, 26, 0.95);
-            border-right: 1px solid var(--border-glow);
-            display: flex;
-            flex-direction: column;
-            position: fixed;
-            height: 100vh;
-            z-index: 100;
-            transition: all 0.3s ease;
-        }
-        .brand {
-            padding: 24px;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--cyan);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        }
-        .nav-links {
-            list-style: none;
-            padding: 20px 15px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .nav-links li {
-            padding: 12px 16px;
-            border-radius: 10px;
-            cursor: pointer;
-            color: var(--text-muted);
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            transition: all 0.2s;
-        }
-        .nav-links li:hover, .nav-links li.active {
-            background: linear-gradient(90deg, rgba(0, 242, 254, 0.15), transparent);
-            color: var(--cyan);
-            border-left: 3px solid var(--cyan);
-        }
-
-        /* Main Content Area */
-        main {
-            margin-left: 260px;
-            flex: 1;
-            padding: 30px;
-            display: flex;
-            flex-direction: column;
-            gap: 25px;
-            max-width: calc(100% - 260px);
-        }
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            background: var(--bg-card);
-            padding: 18px 25px;
-            border-radius: 16px;
-            border: 1px solid var(--border-glow);
-            backdrop-filter: blur(12px);
-        }
-        .header-title h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
-        .header-title p { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
-        .header-actions {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        .month-select {
-            background: #0a0e1a;
-            border: 1px solid var(--cyan);
-            color: #fff;
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            cursor: pointer;
-            outline: none;
-        }
-        .month-select option { background: #121826; color: #fff; }
-        .btn-live {
-            background: rgba(0, 242, 254, 0.1);
-            border: 1px solid var(--cyan);
-            color: var(--cyan);
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .btn-live:hover { background: var(--cyan); color: #000; }
-
-        /* KPI Cards Grid */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
-        }
-        .kpi-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-glow);
-            border-radius: 16px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            backdrop-filter: blur(10px);
-            position: relative;
-            overflow: hidden;
-        }
-        .kpi-card::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 4px;
-            height: 100%;
-            background: var(--cyan);
-        }
-        .kpi-title { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
-        .kpi-value { font-size: 1.8rem; font-weight: 700; color: #fff; }
-        .kpi-sub { font-size: 0.75rem; color: var(--success); }
-
-        /* Charts Section */
-        .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
-        .chart-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border-glow);
-            border-radius: 16px;
-            padding: 22px;
-            backdrop-filter: blur(10px);
-        }
-        .chart-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-        .chart-header h3 { font-size: 1rem; font-weight: 600; color: #fff; }
-        .canvas-container { position: relative; height: 280px; width: 100%; }
-
-        /* Tables & Leaderboard */
-        .tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        .data-table th, .data-table td {
-            padding: 12px 14px;
-            text-align: left;
-            font-size: 0.85rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        }
-        .data-table th {
-            color: var(--text-muted);
-            font-weight: 600;
-            background: rgba(255, 255, 255, 0.02);
-        }
-        .data-table tr:hover { background: rgba(0, 242, 254, 0.03); }
-
-        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
-        .badge.inbound { background: rgba(16, 185, 129, 0.15); color: var(--success); }
-        .badge.outbound { background: rgba(244, 63, 94, 0.15); color: var(--danger); }
-
-        /* Modal Popup Styling */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.72);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-            backdrop-filter: blur(5px);
-            padding: 16px;
-        }
-        .modal-content {
-            background: #121826;
-            border: 1px solid var(--cyan);
-            padding: 28px;
-            border-radius: 16px;
-            width: 450px;
-            max-width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            max-height: 92vh;
-            overflow-y: auto;
-        }
-        .modal-content h3 { color: var(--cyan); }
-        .form-group { display: flex; flex-direction: column; gap: 5px; }
-        .form-group label { font-size: 0.8rem; color: var(--text-muted); }
-        .form-group input, .form-group select {
-            background: #0a0e1a;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            padding: 10px;
-            border-radius: 8px;
-            color: #fff;
-            font-size: 0.9rem;
-            outline: none;
-        }
-        .form-group input:focus, .form-group select:focus { border-color: var(--cyan); }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
-        .btn-cancel {
-            background: transparent;
-            border: 1px solid var(--text-muted);
-            color: var(--text-muted);
-            padding: 8px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .btn-submit {
-            background: var(--cyan);
-            color: #000;
-            border: none;
-            padding: 8px 18px;
-            border-radius: 8px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        /* Non-blocking Status Banner */
-        .status-toast {
-            display: none;
-            padding: 10px 16px;
-            border-radius: 10px;
-            font-size: 0.82rem;
-            background: rgba(0, 242, 254, 0.12);
-            border: 1px solid rgba(0, 242, 254, 0.35);
-            color: var(--cyan);
-        }
-
-        @media(max-width: 1024px) {
-            .charts-grid, .tables-grid { grid-template-columns: 1fr; }
-            aside { width: 70px; }
-            aside .brand span, aside .nav-links span { display: none; }
-            main { margin-left: 70px; max-width: calc(100% - 70px); padding: 18px; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supervisor Call Tracker | Cyber Indigo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: { obsidian: '#0a0e1a', cyanGlow: '#00f2fe', neonViolet: '#8b5cf6' } } }
+    };
+  </script>
+  <style>
+    body.dark { background-color: #0a0e1a; color: #f1f5f9; background-image: radial-gradient(circle at 15% 15%, rgba(0,242,254,0.06) 0%, transparent 35%), radial-gradient(circle at 85% 85%, rgba(139,92,246,0.08) 0%, transparent 40%); }
+    body:not(.dark) { background-color: #f8fafc; color: #0f172a; }
+    .cyber-card { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(10px); border: 1px solid rgba(0, 242, 254, 0.2); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+    body:not(.dark) .cyber-card { background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .gradient-btn { background: linear-gradient(135deg, #00f2fe 0%, #8b5cf6 100%); color: #0a0e1a; font-weight: 700; transition: transform 0.2s; }
+    .gradient-btn:hover { transform: translateY(-1px); opacity: 0.9; }
+    .tab-active { background: linear-gradient(135deg, rgba(0,242,254,0.15), rgba(139,92,246,0.15)); border-color: #00f2fe; color: #00f2fe; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00f2fe; }
+  </style>
 </head>
-<body>
+<body class="dark min-h-screen font-sans antialiased">
 
-    <!-- Left Sidebar -->
-    <aside>
-        <div class="brand">
-            ⚡ <span>CyberCall AI</span>
+  <!-- NAVBAR -->
+  <header class="sticky top-0 z-40 border-b border-cyan-500/20 bg-obsidian/90 backdrop-blur-md px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-center sm:justify-start">
+        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyanGlow to-neonViolet flex items-center justify-center shadow-lg flex-shrink-0">
+          <svg class="w-6 h-6 text-obsidian" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
         </div>
-        <ul class="nav-links">
-            <li class="active" onclick="switchTab('overview', this)">📊 <span>Overview</span></li>
-            <li onclick="switchTab('calls', this)">📞 <span>Call Details</span></li>
-            <li onclick="switchTab('supervisors', this)">👑 <span>Supervisors</span></li>
-            <li onclick="switchTab('agents', this)">👥 <span>Roster Agents</span></li>
-        </ul>
-    </aside>
-
-    <!-- Main Content Area -->
-    <main>
-        <header>
-            <div class="header-title">
-                <h1 id="page-title">Supervisor Call Analytics Dashboard</h1>
-                <p id="syncStatusText">Live synchronized from Google Sheet "Call Details" (Fallback active)</p>
-            </div>
-            <div class="header-actions">
-                <select id="monthFilter" class="month-select" onchange="onMonthFilterChange()">
-                    <option value="2026-12">Dec 2026 (Current)</option>
-                    <option value="2026-11">Nov 2026</option>
-                    <option value="ALL">All Months</option>
-                </select>
-                <span style="font-size: 0.85rem; color: var(--cyan);">● Live Sync Active</span>
-                <button class="btn-live" onclick="openLogModal()">+ Log New Call</button>
-            </div>
-        </header>
-
-        <div id="feedbackBanner" class="status-toast"></div>
-
-        <!-- 4 KPI Cards -->
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <span class="kpi-title">Total Calls Handled</span>
-                <span class="kpi-value" id="kpi-total">13</span>
-                <span class="kpi-sub" id="kpi-total-sub">▲ 100% Verified Record</span>
-            </div>
-            <div class="kpi-card" style="--cyan: var(--violet)">
-                <span class="kpi-title">Inbound vs Outbound</span>
-                <span class="kpi-value" id="kpi-ratio">9 / 4</span>
-                <span class="kpi-sub" style="color: var(--violet)" id="kpi-ratio-sub">Inbound Dominant</span>
-            </div>
-            <div class="kpi-card" style="--cyan: var(--blue)">
-                <span class="kpi-title">Active Supervisors</span>
-                <span class="kpi-value" id="kpi-sups">3 / 11</span>
-                <span class="kpi-sub" style="color: var(--blue)" id="kpi-sups-sub">Sattazit, Sanjida, Imam</span>
-            </div>
-            <div class="kpi-card" style="--cyan: var(--success)">
-                <span class="kpi-title">Active Roster Agents</span>
-                <span class="kpi-value" id="kpi-roster">230</span>
-                <span class="kpi-sub" style="color: var(--success)">CTG Site Active</span>
-            </div>
+        <div class="text-center sm:text-left">
+          <h1 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-cyanGlow to-neonViolet bg-clip-text text-transparent">SUPERVISOR CALL TRACKER</h1>
+          <div class="text-[10px] sm:text-xs text-slate-400 flex items-center justify-center sm:justify-start gap-1.5">
+            <span id="syncIndicator" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="lastSyncText">Instant Sync Active</span>
+          </div>
         </div>
-
-        <!-- 2 Charts Section -->
-        <div class="charts-grid">
-            <div class="chart-box">
-                <div class="chart-header">
-                    <h3>Day-Wise Call Volume Trend</h3>
-                    <span style="font-size: 0.8rem; color: var(--text-muted)" id="chartPeriodLabel">Nov 2026</span>
-                </div>
-                <div class="canvas-container">
-                    <canvas id="trendChart"></canvas>
-                </div>
-            </div>
-            <div class="chart-box">
-                <div class="chart-header">
-                    <h3>Supervisor Call Share</h3>
-                </div>
-                <div class="canvas-container">
-                    <canvas id="supPieChart"></canvas>
-                </div>
-            </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs flex items-center gap-2">
+          <span class="text-slate-400">Date:</span>
+          <input type="date" id="activeDateSelect" class="bg-transparent text-cyanGlow font-bold outline-none cursor-pointer w-28 sm:w-auto" />
         </div>
-
-        <!-- 2 Tables Section -->
-        <div class="tables-grid">
-            <div class="chart-box">
-                <div class="chart-header">
-                    <h3>Supervisor Leaderboard</h3>
-                </div>
-                <div style="overflow-x: auto;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Supervisor Name</th>
-                                <th>Calls Handled</th>
-                            </tr>
-                        </thead>
-                        <tbody id="supTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="chart-box">
-                <div class="chart-header">
-                    <h3 id="rightTableTitle">Recent Call Transfer Log</h3>
-                </div>
-                <div style="overflow-x: auto;">
-                    <table class="data-table">
-                        <thead id="rightTableHead">
-                            <tr>
-                                <th>Date</th>
-                                <th>CSA Name</th>
-                                <th>Skill</th>
-                                <th>Type</th>
-                            </tr>
-                        </thead>
-                        <tbody id="callTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Log New Call Modal -->
-    <div class="modal" id="callModal">
-        <div class="modal-content">
-            <h3>Log New Supervisor Call</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Adds call record to the dashboard and pushes to Google Sheet if configured.</p>
-            <div class="form-group">
-                <label>Date</label>
-                <input type="date" id="callDate" value="2026-12-02">
-            </div>
-            <div class="form-group">
-                <label>Dialed MSISDN</label>
-                <input type="text" id="callMsisdn" placeholder="e.g. 01759018235">
-            </div>
-            <div class="form-group">
-                <label>AVAYA ID</label>
-                <input type="text" id="callAvaya" placeholder="e.g. 115582">
-            </div>
-            <div class="form-group">
-                <label>Transferred By (CSA Name)</label>
-                <input type="text" id="callCsa" placeholder="e.g. Afroja Nusrat Prome">
-            </div>
-            <div class="form-group">
-                <label>Team Leader</label>
-                <input type="text" id="callTl" placeholder="e.g. Shajjadul Rhythm">
-            </div>
-            <div class="form-group">
-                <label>Skill</label>
-                <select id="callSkill">
-                    <option value="Premium">Premium</option>
-                    <option value="Mass">Mass</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Supervisor in Call</label>
-                <select id="callSup">
-                    <option value="Sattazit Gosh">Sattazit Gosh</option>
-                    <option value="Sanjida Islam Tinny">Sanjida Islam Tinny</option>
-                    <option value="Mohammad Imam Hossain">Mohammad Imam Hossain</option>
-                    <option value="Fahad Hridoy">Fahad Hridoy</option>
-                    <option value="Faria Sharmin Etu">Faria Sharmin Etu</option>
-                    <option value="Mohammad Sabbir Hossain">Mohammad Sabbir Hossain</option>
-                    <option value="Nusrat Jahan Tamanna">Nusrat Jahan Tamanna</option>
-                    <option value="Kazi Md.Tareque">Kazi Md.Tareque</option>
-                    <option value="Md Zahidul Islam Siam">Md Zahidul Islam Siam</option>
-                    <option value="Md Ariful Islam Niloy">Md Ariful Islam Niloy</option>
-                    <option value="Shajjadul Rhythm">Shajjadul Rhythm</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Call Type</label>
-                <select id="callType">
-                    <option value="Inbound">Inbound</option>
-                    <option value="Outbound">Outbound</option>
-                </select>
-            </div>
-            <div class="modal-actions">
-                <button class="btn-cancel" onclick="closeLogModal()">Cancel</button>
-                <button class="btn-submit" onclick="submitNewCall()">Save Call</button>
-            </div>
-        </div>
+        <button onclick="syncData(true)" class="p-2 bg-slate-900 border border-slate-700 rounded-lg text-slate-300 hover:text-cyanGlow" title="Sync Now">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+        <button onclick="toggleTheme()" class="p-2 bg-slate-900 border border-slate-700 rounded-lg text-slate-300 hover:text-neonViolet" title="Toggle Theme">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        </button>
+        <button onclick="openAddCallModal()" class="gradient-btn px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>Add Call
+        </button>
+      </div>
     </div>
+  </header>
 
-    <script>
-        // =========================================================================
-        // CONFIGURATION & FALLBACK DATASET (EXACT 13 CALLS FROM 2026-11-01)
-        // =========================================================================
-        const SHEET_ID = "1DZ6jAnqnGYfrk8xGZWgT680oc3Vv0W54-Ph05IcfYI8";
-        const SHEET_NAME = "Call Details";
-        const APPS_SCRIPT_POST_URL = ""; // Optional: Paste deployed Apps Script Web App URL here
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-        const ALL_SUPERVISORS = [
-            "Sattazit Gosh",
-            "Sanjida Islam Tinny",
-            "Mohammad Imam Hossain",
-            "Fahad Hridoy",
-            "Faria Sharmin Etu",
-            "Mohammad Sabbir Hossain",
-            "Nusrat Jahan Tamanna",
-            "Kazi Md.Tareque",
-            "Md Zahidul Islam Siam",
-            "Md Ariful Islam Niloy",
-            "Shajjadul Rhythm"
-        ];
+    <!-- 1. KPI CARDS (3 Cards) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="cyber-card rounded-2xl p-5">
+        <div class="flex justify-between items-start">
+          <div><p class="text-xs font-semibold uppercase text-slate-400">Total Calls (MTD)</p><h2 id="kpiMtdCalls" class="text-3xl font-extrabold text-cyanGlow mt-1">0</h2></div>
+          <span class="px-2 py-1 rounded bg-cyan-500/20 text-cyanGlow text-xs font-bold border border-cyan-500/30">MTD</span>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between text-xs text-slate-400"><span>Selected Date:</span><span id="kpiTodayCalls" class="text-white font-bold bg-neonViolet/30 px-2 py-0.5 rounded">0 Calls</span></div>
+      </div>
+      <div class="cyber-card rounded-2xl p-5">
+        <div class="flex justify-between items-start">
+          <div><p class="text-xs font-semibold uppercase text-slate-400">Inbound vs Outbound</p>
+          <div class="flex items-baseline gap-2 mt-1"><span id="kpiInboundPct" class="text-3xl font-extrabold text-cyanGlow">0%</span><span class="text-xs text-slate-500">vs</span><span id="kpiOutboundPct" class="text-2xl font-bold text-neonViolet">0%</span></div></div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full mt-3 flex overflow-hidden"><div id="kpiInboundBar" class="bg-cyanGlow h-full transition-all"></div><div id="kpiOutboundBar" class="bg-neonViolet h-full transition-all"></div></div>
+        <div class="mt-2 flex justify-between text-xs text-slate-400"><span>Inbound: <strong id="kpiInboundCount" class="text-slate-200">0</strong></span><span>Outbound: <strong id="kpiOutboundCount" class="text-slate-200">0</strong></span></div>
+      </div>
+      <div class="cyber-card rounded-2xl p-5">
+        <p class="text-xs font-semibold uppercase text-slate-400 mb-3">Skill Breakdown</p>
+        <div id="kpiSkillBreakdown" class="grid grid-cols-2 gap-2 text-xs"></div>
+      </div>
+    </section>
 
-        const FALLBACK_CALLS = [
-            { date: "2026-11-01", msisdn: "01759018235", avaya: "115582", csa: "Afroja Nusrat Prome", tl: "Shajjadul Rhythm", skill: "Premium", sup: "Sanjida Islam Tinny", type: "Inbound" },
-            { date: "2026-11-01", msisdn: "01711090068", avaya: "115388", csa: "Umme tabassum", tl: "Sattazit Gosh", skill: "Premium", sup: "Sattazit Gosh", type: "Inbound" },
-            { date: "2026-11-01", msisdn: "01735779979", avaya: "112794", csa: "Sharmin Akter Rima", tl: "Md Ariful Islam Niloy", skill: "Premium", sup: "Sanjida Islam Tinny", type: "Outbound" },
-            { date: "2026-11-01", msisdn: "01797012128", avaya: "116247", csa: "Aklima Sultana Mitu", tl: "Nusrat Jahan Tamanna", skill: "Mass", sup: "Sanjida Islam Tinny", type: "Inbound" },
-            { date: "2026-11-01", msisdn: "01751183895", avaya: "115916", csa: "Mst Najnin Sultana Sifat", tl: "Sanjida Islam Tinny", skill: "Mass", sup: "Sattazit Gosh", type: "Outbound" },
-            { date: "2026-11-01", msisdn: "01305759495", avaya: "115984", csa: "Nirab Kanti Dey", tl: "Mohammad Imam Hossain", skill: "Mass", sup: "Sattazit Gosh", type: "Outbound" },
-            { date: "2026-11-01", msisdn: "01318412729", avaya: "116160", csa: "Jannatul Ferdous", tl: "Nusrat Jahan Tamanna", skill: "Mass", sup: "Sattazit Gosh", type: "Outbound" },
-            { date: "2026-11-01", msisdn: "01713197668", avaya: "115550", csa: "Rahatunnesa Mimsa", tl: "Shajjadul Rhythm", skill: "Premium", sup: "Sattazit Gosh", type: "Inbound" },
-            { date: "2026-11-01", msisdn: "01723019510", avaya: "115358", csa: "Israt Jahan", tl: "Sattazit Gosh", skill: "Premium", sup: "Sanjida Islam Tinny", type: "Inbound" },
-            { date: "2026-11-01", msisdn: "01724116948", avaya: "116068", csa: "Mahim Azad", tl: "Mohammad Imam Hossain", skill: "Mass", sup: "Mohammad Imam Hossain", type: "Inbound" },
-            { date: "2026-11-01", msisdn: "01712323015", avaya: "115886", csa: "Avijit Paul", tl: "Sattazit Gosh", skill: "Premium", sup: "Sattazit Gosh", type: "Inbound" },
-            { date: "2026-11-01", msisdn: "01743985814", avaya: "116162", csa: "Mahadi Hasan", tl: "Mohammad Imam Hossain", skill: "Mass", sup: "Mohammad Imam Hossain", type: "Inbound" },
-            { date: "2026-11-01", msisdn: "01714620134", avaya: "116068", csa: "Mahim Azad", tl: "Mohammad Imam Hossain", skill: "Mass", sup: "Mohammad Imam Hossain", type: "Inbound" }
-        ];
+    <!-- 2A. SUPERVISOR LEADERBOARD (LANDSCAPE - ALL SUPERVISORS VISIBLE TOGETHER ON MOBILE & PC) -->
+    <section class="cyber-card rounded-2xl p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="font-bold text-white text-sm sm:text-base"><span class="w-2 h-4 bg-cyanGlow inline-block mr-1"></span> Supervisor Leaderboard</h3>
+          <p class="text-[11px] text-slate-400">Landscape view — Inbound vs Outbound per supervisor</p>
+        </div>
+        <div class="flex text-xs bg-slate-900 border border-slate-700 p-1 rounded">
+          <button id="supToggleMonthly" onclick="setSupervisorMode('monthly')" class="px-2.5 py-1 rounded bg-cyanGlow text-obsidian font-bold">Month</button>
+          <button id="supToggleDaily" onclick="setSupervisorMode('daily')" class="px-2.5 py-1 rounded text-slate-400">Day</button>
+        </div>
+      </div>
+      <!-- Landscape Multi-Column Grid so all 10 supervisors show at once without scrolling -->
+      <div id="supervisorLeaderboardList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+    </section>
 
-        const ROSTER_SAMPLE = [
-            { avaya: "111438", name: "Shamima Quader", lob: "Outbound", status: "Active" },
-            { avaya: "112166", name: "Mitu Acharjee", lob: "Retailer-456", status: "Active" },
-            { avaya: "112245", name: "Fatema Akter", lob: "Live Chat", status: "Active" },
-            { avaya: "115582", name: "Afroja Nusrat Prome", lob: "Premium", status: "Active" },
-            { avaya: "116068", name: "Mahim Azad", lob: "Mass", status: "Active" }
-        ];
+    <!-- 2B. TEAM WISE TRANSFER -->
+    <section class="cyber-card rounded-2xl p-5">
+      <div class="mb-4">
+        <h3 class="font-bold text-white text-sm sm:text-base"><span class="w-2 h-4 bg-neonViolet inline-block mr-1"></span> Team Wise Transfer</h3>
+        <p class="text-[11px] text-slate-400">Calls transferred by associates under each Team Leader</p>
+      </div>
+      <div class="h-72 relative"><canvas id="tlImpactChart"></canvas></div>
+    </section>
 
-        const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        const MONTH_MAP = {
-            jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
-            jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
-        };
+    <!-- 2C. CALL TREND (SEPARATE FULL-WIDTH 30 DAYS BAR CHART) -->
+    <section class="cyber-card rounded-2xl p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="font-bold text-white text-sm sm:text-base"><span class="w-2 h-4 bg-emerald-400 inline-block mr-1"></span> Call Trend (30 Days Bar View)</h3>
+          <p class="text-[11px] text-slate-400">Full 30-day monthly bar chart (Inbound vs Outbound)</p>
+        </div>
+        <span id="trendMonthLabel" class="text-xs px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">30 Days View</span>
+      </div>
+      <div class="overflow-x-auto pb-2">
+        <div class="h-72 min-w-[780px] relative">
+          <canvas id="dailyTrendChart"></canvas>
+        </div>
+      </div>
+    </section>
 
-        let callsData = [...FALLBACK_CALLS];
-        let currentTab = "overview";
-        let userSelectedMonth = false;
-        let trendChart = null;
-        let supPieChart = null;
+    <!-- 3. TOP TRANSFER DATA (PAGINATION 10/15/25/50) -->
+    <section class="cyber-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-800 pb-4">
+        <h3 class="text-lg font-bold text-white"><span class="w-2.5 h-6 rounded bg-gradient-to-b from-neonViolet to-cyanGlow inline-block mr-1"></span> Top Transfer Data</h3>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <div class="flex items-center gap-1.5 text-xs bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg">
+            <span class="text-slate-400">Show:</span>
+            <select id="topDataPageSize" onchange="changeTopDataPageSize()" class="bg-transparent text-cyanGlow font-bold outline-none cursor-pointer">
+              <option value="10" class="bg-slate-900">10</option>
+              <option value="15" selected class="bg-slate-900">15</option>
+              <option value="25" class="bg-slate-900">25</option>
+              <option value="50" class="bg-slate-900">50</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button id="tabBtnTopAssoc" onclick="switchTrackerTab('topAssoc')" class="tab-active px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition whitespace-nowrap">1. Top Transferring</button>
+            <button id="tabBtnRepeatMsisdn" onclick="switchTrackerTab('repeatMsisdn')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 border border-slate-700 hover:border-cyanGlow transition whitespace-nowrap">2. Repeat MSISDN Alert</button>
+          </div>
+        </div>
+      </div>
 
-        function getCurrentMonthKey() {
-            const now = new Date();
-            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-        }
+      <!-- Tab 1: Top Transferring -->
+      <div id="tabPanelTopAssoc" class="space-y-3">
+        <div class="overflow-x-auto border border-slate-800 rounded-lg">
+          <table class="w-full text-xs text-center min-w-[500px]">
+            <thead class="bg-slate-900 text-slate-300 border-b border-slate-800 uppercase text-[10px]">
+              <tr><th class="p-3">Rank</th><th class="p-3">AVAYA ID</th><th class="p-3">Name</th><th class="p-3">Team Leader</th><th class="p-3">Skill</th><th class="p-3">Transfers</th></tr>
+            </thead>
+            <tbody id="topAssociatesBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <span id="topAssocPageInfo" class="text-slate-400">Showing 0-0 of 0</span>
+          <div class="flex items-center gap-2">
+            <button id="topAssocPrevBtn" onclick="changeTopAssocPage(-1)" class="px-3 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyanGlow disabled:opacity-40 disabled:pointer-events-none">Previous Page</button>
+            <span id="topAssocPageIndicator" class="font-bold text-cyanGlow px-2">Page 1</span>
+            <button id="topAssocNextBtn" onclick="changeTopAssocPage(1)" class="px-3 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyanGlow disabled:opacity-40 disabled:pointer-events-none">Next Page</button>
+          </div>
+        </div>
+      </div>
 
-        function formatMonthTitle(key) {
-            if (key === "ALL") return "All Months";
-            const parts = key.split("-");
-            if (parts.length !== 2) return key;
-            const mIdx = parseInt(parts[1], 10) - 1;
-            return `${MONTH_SHORT[mIdx] || parts[1]} ${parts[0]}`;
-        }
+      <!-- Tab 2: Repeat MSISDN Alert -->
+      <div id="tabPanelRepeatMsisdn" class="hidden space-y-3">
+        <div class="overflow-x-auto border border-slate-800 rounded-lg">
+          <table class="w-full text-xs text-center min-w-[500px]">
+            <thead class="bg-slate-900 text-slate-300 border-b border-slate-800 uppercase text-[10px]">
+              <tr><th class="p-3">Rank</th><th class="p-3">MSISDN</th><th class="p-3">Total Calls</th><th class="p-3">Last Date</th><th class="p-3">Last Supervisor</th><th class="p-3">Action</th></tr>
+            </thead>
+            <tbody id="repeatMsisdnBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <span id="repeatMsisdnPageInfo" class="text-slate-400">Showing 0-0 of 0</span>
+          <div class="flex items-center gap-2">
+            <button id="repeatMsisdnPrevBtn" onclick="changeRepeatMsisdnPage(-1)" class="px-3 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyanGlow disabled:opacity-40 disabled:pointer-events-none">Previous Page</button>
+            <span id="repeatMsisdnPageIndicator" class="font-bold text-cyanGlow px-2">Page 1</span>
+            <button id="repeatMsisdnNextBtn" onclick="changeRepeatMsisdnPage(1)" class="px-3 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyanGlow disabled:opacity-40 disabled:pointer-events-none">Next Page</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-        function showBanner(msg) {
-            const el = document.getElementById("feedbackBanner");
-            if (!el) return;
-            el.textContent = msg;
-            el.style.display = "block";
-            setTimeout(() => { el.style.display = "none"; }, 3500);
-        }
+    <!-- 4. DAY-WISE TRANSFER (PAGINATION UP TO 50) -->
+    <section class="cyber-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-bold text-white"><span class="w-2.5 h-6 rounded bg-gradient-to-b from-cyanGlow to-neonViolet inline-block mr-1"></span> Day-wise Transfer</h3>
+        <div class="flex flex-wrap gap-2 items-center">
+          <div class="flex items-center gap-1.5 text-xs bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg">
+            <span class="text-slate-400">View:</span>
+            <select id="callLogPageSize" onchange="changeCallLogPageSize()" class="bg-transparent text-cyanGlow font-bold outline-none cursor-pointer">
+              <option value="10" class="bg-slate-900">10</option>
+              <option value="15" selected class="bg-slate-900">15</option>
+              <option value="25" class="bg-slate-900">25</option>
+              <option value="50" class="bg-slate-900">50</option>
+            </select>
+          </div>
+          <span id="filteredCallCountBadge" class="text-xs bg-cyan-900/50 text-cyanGlow px-3 py-1 rounded-full font-bold border border-cyan-500/30">0 Records</span>
+          <button onclick="resetCallFilters()" class="text-xs border border-slate-700 px-3 py-1 rounded hover:text-cyanGlow">Reset Filters</button>
+        </div>
+      </div>
 
-        // =========================================================================
-        // DATE PARSER (Handles gviz Date(), ISO YYYY-MM-DD, and "1-Nov-26")
-        // =========================================================================
-        function parseDateValue(cell) {
-            if (!cell) return null;
-            const raw = cell.v !== undefined ? cell.v : cell;
-            const formatted = cell.f ? String(cell.f).trim() : String(raw).trim();
+      <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-8 gap-2 sm:gap-3 bg-slate-900/50 p-3 rounded-xl border border-slate-800 mb-4">
+        <div class="col-span-2 lg:col-span-2"><label class="text-[10px] text-slate-400 uppercase">Search</label><input type="text" id="searchInput" oninput="onFilterInput()" placeholder="MSISDN, Name, AVAYA..." class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs outline-none focus:border-cyanGlow text-white"/></div>
+        <div class="col-span-1"><label class="text-[10px] text-cyanGlow font-bold uppercase">Exact Date</label><input type="date" id="filterExactDate" onchange="onFilterInput()" class="w-full bg-slate-950 border border-cyan-500/50 rounded px-1 sm:px-2 py-1.5 text-xs outline-none focus:border-cyanGlow text-white cursor-pointer"/></div>
+        <div class="col-span-1"><label class="text-[10px] text-slate-400 uppercase">From Date</label><input type="date" id="filterStartDate" onchange="onFilterInput()" class="w-full bg-slate-950 border border-slate-700 rounded px-1 sm:px-2 py-1.5 text-xs outline-none focus:border-cyanGlow text-white cursor-pointer"/></div>
+        <div class="col-span-1"><label class="text-[10px] text-slate-400 uppercase">To Date</label><input type="date" id="filterEndDate" onchange="onFilterInput()" class="w-full bg-slate-950 border border-slate-700 rounded px-1 sm:px-2 py-1.5 text-xs outline-none focus:border-cyanGlow text-white cursor-pointer"/></div>
+        <div class="col-span-1"><label class="text-[10px] text-slate-400 uppercase">Supervisor</label><select id="filterSupervisor" onchange="onFilterInput()" class="w-full bg-slate-950 border border-slate-700 rounded px-1 sm:px-2 py-1.5 text-xs outline-none text-white"><option value="ALL">All</option></select></div>
+        <div class="col-span-1"><label class="text-[10px] text-slate-400 uppercase">Team Leader</label><select id="filterTL" onchange="onFilterInput()" class="w-full bg-slate-950 border border-slate-700 rounded px-1 sm:px-2 py-1.5 text-xs outline-none text-white"><option value="ALL">All</option></select></div>
+        <div class="col-span-1 flex gap-2">
+          <div class="w-1/2"><label class="text-[10px] text-slate-400 uppercase">Skill</label><select id="filterSkill" onchange="onFilterInput()" class="w-full bg-slate-950 border border-slate-700 rounded px-1 sm:px-2 py-1.5 text-xs outline-none text-white"><option value="ALL">All</option></select></div>
+          <div class="w-1/2"><label class="text-[10px] text-slate-400 uppercase">Type</label><select id="filterCallType" onchange="onFilterInput()" class="w-full bg-slate-950 border border-slate-700 rounded px-1 sm:px-2 py-1.5 text-xs outline-none text-white"><option value="ALL">All</option><option value="Inbound">Inbound</option><option value="Outbound">Outbound</option></select></div>
+        </div>
+      </div>
 
-            if (typeof raw === "string" && raw.startsWith("Date(")) {
-                const nums = raw.match(/\d+/g);
-                if (nums && nums.length >= 3) {
-                    const y = parseInt(nums[0], 10);
-                    const m = parseInt(nums[1], 10) + 1;
-                    const d = parseInt(nums[2], 10);
-                    return {
-                        iso: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
-                        monthKey: `${y}-${String(m).padStart(2, "0")}`
-                    };
-                }
-            }
+      <div class="overflow-x-auto border border-slate-800 rounded-lg">
+        <table class="w-full text-xs text-center min-w-[800px]">
+          <thead class="bg-slate-900 border-b border-slate-800 text-slate-300 uppercase text-[10px]">
+            <tr><th class="p-3">#</th><th class="p-3">Date</th><th class="p-3">MSISDN</th><th class="p-3">AVAYA</th><th class="p-3">CSA Name</th><th class="p-3">TL</th><th class="p-3">Skill</th><th class="p-3">Supervisor</th><th class="p-3">Type</th><th class="p-3">Remarks</th></tr>
+          </thead>
+          <tbody id="callLogTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
 
-            // Match formats like "1-Nov-26" or "01-Nov-2026"
-            const dmyMatch = formatted.match(/^(\d{1,2})[-/\s]([A-Za-z]{3,})[-/\s](\d{2,4})$/);
-            if (dmyMatch) {
-                const d = parseInt(dmyMatch[1], 10);
-                const monStr = dmyMatch[2].slice(0, 3).toLowerCase();
-                const m = MONTH_MAP[monStr];
-                let y = parseInt(dmyMatch[3], 10);
-                if (y < 100) y = 2000 + y;
-                if (m) {
-                    return {
-                        iso: `${y}-${m}-${String(d).padStart(2, "0")}`,
-                        monthKey: `${y}-${m}`
-                    };
-                }
-            }
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+        <span id="callLogPageInfo" class="text-slate-400">Showing 0-0 of 0</span>
+        <div class="flex items-center gap-2">
+          <button id="callLogPrevBtn" onclick="changeCallLogPage(-1)" class="px-3 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyanGlow disabled:opacity-40 disabled:pointer-events-none">Previous Page</button>
+          <span id="callLogPageIndicator" class="font-bold text-cyanGlow px-2">Page 1</span>
+          <button id="callLogNextBtn" onclick="changeCallLogPage(1)" class="px-3 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyanGlow disabled:opacity-40 disabled:pointer-events-none">Next Page</button>
+        </div>
+      </div>
+    </section>
+  </main>
 
-            const dt = new Date(formatted);
-            if (!isNaN(dt.getTime()) && dt.getFullYear() > 1999) {
-                const y = dt.getFullYear();
-                const m = dt.getMonth() + 1;
-                const d = dt.getDate();
-                return {
-                    iso: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
-                    monthKey: `${y}-${String(m).padStart(2, "0")}`
-                };
-            }
+  <!-- ADD CALL MODAL -->
+  <div id="addCallModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-4">
+    <div class="cyber-card rounded-xl max-w-lg w-full p-5 space-y-4">
+      <div class="flex justify-between border-b border-slate-800 pb-2"><h3 class="font-bold text-cyanGlow">Add Call (Instant Sync)</h3><button onclick="closeAddCallModal()" class="text-slate-400 text-lg leading-none">&times;</button></div>
+      <form id="addCallForm" onsubmit="submitNewCall(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-300 mb-1">Date *</label><input type="date" id="inputDate" required class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow" /></div><div><label class="block text-slate-300 mb-1">MSISDN *</label><input type="text" id="inputMsisdn" required class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow" /></div></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-300 mb-1">AVAYA ID *</label><input type="text" id="inputAvaya" required oninput="autoFillAgentByAvaya(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow" /></div><div><label class="block text-slate-300 mb-1">CSA Name *</label><input type="text" id="inputCsaName" required class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow" /></div></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-300 mb-1">Team Leader *</label><input type="text" id="inputTeamLeader" required class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow" /></div><div><label class="block text-slate-300 mb-1">Skill *</label><select id="inputSkill" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow"><option>Mass</option><option>Premium</option><option>Retailer-456</option><option>158</option><option>Live Chat</option><option>Outbound</option></select></div></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1">Supervisor in Call *</label>
+            <select id="inputSupervisorInCall" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow">
+              <option>Sattazit Gosh</option>
+              <option>Sanjida Islam Tinny</option>
+              <option>Mohammad Imam Hossain</option>
+              <option>Fahad Hridoy</option>
+              <option>Faria Sharmin Etu</option>
+              <option>Mohammad Sabbir Hossain</option>
+              <option>Nusrat Jahan Tamanna</option>
+              <option>Md Zahidul Islam Siam</option>
+              <option>Md Ariful Islam Niloy</option>
+              <option>Shajjadul Rhythm</option>
+            </select>
+          </div>
+          <div><label class="block text-slate-300 mb-1">Call Type *</label><select id="inputCallType" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow"><option>Inbound</option><option>Outbound</option></select></div>
+        </div>
+        <div><label class="block text-slate-300 mb-1">Remarks</label><input type="text" id="inputRemarks" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-white outline-none focus:border-cyanGlow" /></div>
+        <div id="submitStatusMsg" class="hidden text-xs font-bold p-2 rounded text-center mt-2"></div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeAddCallModal()" class="px-4 py-1.5 border border-slate-700 rounded text-slate-300">Cancel</button><button type="submit" id="submitCallBtn" class="gradient-btn px-5 py-1.5 rounded">Save Call</button></div>
+      </form>
+    </div>
+  </div>
 
-            return null;
-        }
+  <!-- MSISDN MODAL -->
+  <div id="msisdnModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-4">
+    <div class="cyber-card rounded-xl max-w-2xl w-full p-5 space-y-3">
+      <div class="flex justify-between border-b border-slate-800 pb-2"><h3 class="font-bold text-white">Call History: <span id="modalMsisdnTitle" class="text-cyanGlow"></span></h3><button onclick="closeMsisdnModal()" class="text-slate-400 text-lg leading-none">&times;</button></div>
+      <div id="msisdnHistoryList" class="space-y-2 max-h-72 overflow-y-auto text-xs"></div>
+    </div>
+  </div>
 
-        // =========================================================================
-        // LIVE GOOGLE SHEET FETCH WITH SAFE FALLBACK
-        // =========================================================================
-        async function syncFromGoogleSheet() {
-            const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`;
-            try {
-                const resp = await fetch(url);
-                const text = await resp.text();
-                const sIdx = text.indexOf("{");
-                const eIdx = text.lastIndexOf("}");
-                if (sIdx === -1 || eIdx === -1) throw new Error("Unexpected response format");
-
-                const json = JSON.parse(text.substring(sIdx, eIdx + 1));
-                const rows = (json.table && json.table.rows) || [];
-                const parsedList = [];
-
-                rows.forEach(r => {
-                    const c = r.c || [];
-                    const dt = parseDateValue(c[0]);
-                    const col1 = c[1] ? String(c[1].f || c[1].v || "").trim() : "";
-                    const col2 = c[2] ? String(c[2].f || c[2].v || "").trim() : "";
-
-                    if (!dt || (!col1 && !col2)) return;
-
-                    // Detect whether col1 is AVAYA ID (shorter) or MSISDN (longer)
-                    const isCol1Avaya = col1.length <= 7 && col2.length > 7;
-                    const avaya = isCol1Avaya ? col1 : col2;
-                    const msisdn = isCol1Avaya ? col2 : col1;
-
-                    parsedList.push({
-                        date: dt.iso,
-                        monthKey: dt.monthKey,
-                        msisdn: msisdn || "-",
-                        avaya: avaya || "-",
-                        csa: c[3] && c[3].v ? String(c[3].v).trim() : "Unknown CSA",
-                        tl: c[4] && c[4].v ? String(c[4].v).trim() : "-",
-                        skill: c[5] && c[5].v ? String(c[5].v).trim() : "Mass",
-                        sup: c[6] && c[6].v ? String(c[6].v).trim() : "Unassigned",
-                        type: c[7] && c[7].v ? String(c[7].v).trim() : "Inbound"
-                    });
-                });
-
-                if (parsedList.length > 0) {
-                    callsData = parsedList;
-                    document.getElementById("syncStatusText").textContent =
-                        `Live synced from Google Sheet "${SHEET_NAME}" (${callsData.length} records)`;
-                } else {
-                    callsData = [...FALLBACK_CALLS];
-                    document.getElementById("syncStatusText").textContent =
-                        `Showing compiled Nov 1, 2026 records (13 calls) • Sheet ready for live rows`;
-                }
-            } catch (err) {
-                callsData = [...FALLBACK_CALLS];
-                document.getElementById("syncStatusText").textContent =
-                    `Showing compiled Nov 1, 2026 records (13 calls) • Live fallback active`;
-            }
-
-            rebuildMonthDropdown();
-            renderDashboard();
-        }
-
-        // =========================================================================
-        // MONTH FILTER (DEFAULTS TO CURRENT MONTH WITH SMART FALLBACK)
-        // =========================================================================
-        function rebuildMonthDropdown() {
-            const select = document.getElementById("monthFilter");
-            if (!select) return;
-
-            const currentMonth = getCurrentMonthKey();
-            const previousChoice = select.value;
-
-            const uniqueMonths = new Set(callsData.map(item => item.date.slice(0, 7)));
-            uniqueMonths.add(currentMonth);
-            uniqueMonths.add("2026-11");
-
-            const sortedMonths = Array.from(uniqueMonths).sort().reverse();
-
-            let html = "";
-            sortedMonths.forEach(mKey => {
-                const badge = mKey === currentMonth ? " (Current)" : "";
-                html += `<option value="${mKey}">${formatMonthTitle(mKey)}${badge}</option>`;
-            });
-            html += `<option value="ALL">All Months</option>`;
-
-            select.innerHTML = html;
-
-            if (userSelectedMonth && previousChoice) {
-                select.value = previousChoice;
-            } else {
-                select.value = currentMonth;
-            }
-        }
-
-        function onMonthFilterChange() {
-            userSelectedMonth = true;
-            renderDashboard();
-        }
-
-        function getFilteredCalls() {
-            const select = document.getElementById("monthFilter");
-            const currentMonth = getCurrentMonthKey();
-            let chosen = select ? select.value : currentMonth;
-
-            let filtered = chosen === "ALL"
-                ? [...callsData]
-                : callsData.filter(c => c.date.startsWith(chosen));
-
-            // If current month (e.g., Dec 2026) has no entries yet and user hasn't explicitly picked a month,
-            // fall back to showing the compiled calls so the UI never goes blank
-            if (!userSelectedMonth && chosen === currentMonth && filtered.length === 0) {
-                filtered = [...callsData];
-                const fallbackMonth = filtered.length > 0 ? filtered[0].date.slice(0, 7) : currentMonth;
-                return { list: filtered, activeMonthLabel: `${formatMonthTitle(fallbackMonth)} (Compiled)` };
-            }
-
-            return { list: filtered, activeMonthLabel: formatMonthTitle(chosen) };
-        }
-
-        // =========================================================================
-        // RENDER KPIs, CHARTS & TABLES
-        // =========================================================================
-        function renderDashboard() {
-            const { list, activeMonthLabel } = getFilteredCalls();
-
-            const total = list.length;
-            const inbound = list.filter(c => c.type.toLowerCase() === "inbound").length;
-            const outbound = list.filter(c => c.type.toLowerCase() === "outbound").length;
-
-            const supCounts = {};
-            ALL_SUPERVISORS.forEach(s => { supCounts[s] = 0; });
-            list.forEach(c => {
-                if (!c.sup) return;
-                supCounts[c.sup] = (supCounts[c.sup] || 0) + 1;
-            });
-
-            const activeSupEntries = Object.entries(supCounts)
-                .filter(([, count]) => count > 0)
-                .sort((a, b) => b[1] - a[1]);
-
-            document.getElementById("kpi-total").textContent = total;
-            document.getElementById("kpi-total-sub").textContent = `▲ ${activeMonthLabel}`;
-            document.getElementById("kpi-ratio").textContent = `${inbound} / ${outbound}`;
-            document.getElementById("kpi-ratio-sub").textContent =
-                total === 0 ? "No calls in period" : (inbound >= outbound ? "Inbound Dominant" : "Outbound Dominant");
-            document.getElementById("kpi-sups").textContent = `${activeSupEntries.length} / ${ALL_SUPERVISORS.length}`;
-            document.getElementById("kpi-sups-sub").textContent = activeSupEntries.length > 0
-                ? activeSupEntries.slice(0, 3).map(x => x[0].split(" ")[0]).join(", ")
-                : "No active calls";
-            document.getElementById("chartPeriodLabel").textContent = activeMonthLabel;
-
-            updateCharts(list, activeSupEntries);
-            updateTables(list, activeSupEntries);
-        }
-
-        function initCharts() {
-            Chart.defaults.color = "#94a3b8";
-            Chart.defaults.borderColor = "rgba(255, 255, 255, 0.05)";
-
-            const trendCtx = document.getElementById("trendChart").getContext("2d");
-            trendChart = new Chart(trendCtx, {
-                type: "bar",
-                data: {
-                    labels: ["Nov 1"],
-                    datasets: [{
-                        label: "Daily Calls",
-                        data: [13],
-                        backgroundColor: "#00f2fe",
-                        borderRadius: 6,
-                        maxBarThickness: 42
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-                }
-            });
-
-            const pieCtx = document.getElementById("supPieChart").getContext("2d");
-            supPieChart = new Chart(pieCtx, {
-                type: "doughnut",
-                data: {
-                    labels: ["Sattazit Gosh", "Sanjida Islam Tinny", "Mohammad Imam Hossain"],
-                    datasets: [{
-                        data: [6, 4, 3],
-                        backgroundColor: ["#00f2fe", "#8b5cf6", "#3b82f6", "#10b981", "#f59e0b"],
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: "bottom" } }
-                }
-            });
-        }
-
-        function updateCharts(list, activeSupEntries) {
-            const dayMap = {};
-            list.forEach(c => {
-                dayMap[c.date] = (dayMap[c.date] || 0) + 1;
-            });
-            const sortedDays = Object.keys(dayMap).sort();
-            const labels = sortedDays.length > 0
-                ? sortedDays.map(d => {
-                    const p = d.split("-");
-                    return `${MONTH_SHORT[parseInt(p[1], 10) - 1]} ${parseInt(p[2], 10)}`;
-                })
-                : ["No Data"];
-            const values = sortedDays.length > 0 ? sortedDays.map(d => dayMap[d]) : [0];
-
-            if (trendChart) {
-                trendChart.data.labels = labels;
-                trendChart.data.datasets[0].data = values;
-                trendChart.update();
-            }
-
-            if (supPieChart) {
-                supPieChart.data.labels = activeSupEntries.length > 0 ? activeSupEntries.map(x => x[0]) : ["No Calls"];
-                supPieChart.data.datasets[0].data = activeSupEntries.length > 0 ? activeSupEntries.map(x => x[1]) : [0];
-                supPieChart.update();
-            }
-        }
-
-        function updateTables(list, activeSupEntries) {
-            const supBody = document.getElementById("supTableBody");
-            const displaySups = activeSupEntries.length > 0
-                ? activeSupEntries
-                : ALL_SUPERVISORS.slice(0, 5).map(name => [name, 0]);
-
-            supBody.innerHTML = displaySups.map(([name, count], idx) => `
-                <tr>
-                    <td>${idx + 1}</td>
-                    <td>${name}</td>
-                    <td><strong>${count}</strong></td>
-                </tr>
-            `).join("");
-
-            const rightHead = document.getElementById("rightTableHead");
-            const rightBody = document.getElementById("callTableBody");
-            const rightTitle = document.getElementById("rightTableTitle");
-
-            if (currentTab === "agents") {
-                rightTitle.textContent = "Active Roster Agents (CTG Site)";
-                rightHead.innerHTML = `
-                    <tr>
-                        <th>AVAYA</th>
-                        <th>Name</th>
-                        <th>LOB</th>
-                        <th>Status</th>
-                    </tr>
-                `;
-                rightBody.innerHTML = ROSTER_SAMPLE.map(a => `
-                    <tr>
-                        <td>${a.avaya}</td>
-                        <td>${a.name}</td>
-                        <td>${a.lob}</td>
-                        <td><span class="badge inbound">${a.status}</span></td>
-                    </tr>
-                `).join("");
-                return;
-            }
-
-            rightTitle.textContent = currentTab === "calls" ? "Full Call Details Log" : "Recent Call Transfer Log";
-            rightHead.innerHTML = `
-                <tr>
-                    <th>Date</th>
-                    <th>CSA Name</th>
-                    <th>Skill</th>
-                    <th>Type</th>
-                </tr>
-            `;
-
-            const rowsToRender = currentTab === "calls" ? list.slice().reverse() : list.slice().reverse().slice(0, 8);
-            if (rowsToRender.length === 0) {
-                rightBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#94a3b8;">No call records found</td></tr>`;
-                return;
-            }
-
-            rightBody.innerHTML = rowsToRender.map(c => {
-                const badgeClass = c.type.toLowerCase() === "outbound" ? "outbound" : "inbound";
-                return `
-                    <tr>
-                        <td>${c.date}</td>
-                        <td>${c.csa}</td>
-                        <td>${c.skill}</td>
-                        <td><span class="badge ${badgeClass}">${c.type}</span></td>
-                    </tr>
-                `;
-            }).join("");
-        }
-
-        // =========================================================================
-        // NAVIGATION & LOG CALL MODAL HANDLERS
-        // =========================================================================
-        function switchTab(tab, el) {
-            currentTab = tab;
-            document.querySelectorAll(".nav-links li").forEach(li => li.classList.remove("active"));
-            if (el) el.classList.add("active");
-            const titles = {
-                overview: "Supervisor Call Analytics Dashboard",
-                calls: "Call Details Log",
-                supervisors: "Supervisor Performance",
-                agents: "Roster Agents Directory"
-            };
-            document.getElementById("page-title").textContent = titles[tab] || "Supervisor Call Analytics Dashboard";
-            renderDashboard();
-        }
-
-        function openLogModal() {
-            document.getElementById("callModal").style.display = "flex";
-        }
-
-        function closeLogModal() {
-            document.getElementById("callModal").style.display = "none";
-        }
-
-        async function submitNewCall() {
-            const dateVal = document.getElementById("callDate").value || "2026-12-02";
-            const msisdnVal = document.getElementById("callMsisdn").value.trim();
-            const avayaVal = document.getElementById("callAvaya").value.trim();
-            const csaVal = document.getElementById("callCsa").value.trim() || "Associate CSA";
-            const tlVal = document.getElementById("callTl").value.trim() || "Sattazit Gosh";
-            const skillVal = document.getElementById("callSkill").value;
-            const supVal = document.getElementById("callSup").value;
-            const typeVal = document.getElementById("callType").value;
-
-            if (!msisdnVal || !avayaVal) {
-                showBanner("Please enter both Dialed MSISDN and AVAYA ID.");
-                return;
-            }
-
-            const newRecord = {
-                date: dateVal,
-                msisdn: msisdnVal,
-                avaya: avayaVal,
-                csa: csaVal,
-                tl: tlVal,
-                skill: skillVal,
-                sup: supVal,
-                type: typeVal
-            };
-
-            callsData.push(newRecord);
-            rebuildMonthDropdown();
-            document.getElementById("monthFilter").value = dateVal.slice(0, 7);
-            userSelectedMonth = true;
-            renderDashboard();
-            closeLogModal();
-            showBanner(`Logged call for ${supVal} on ${dateVal}.`);
-
-            if (APPS_SCRIPT_POST_URL) {
-                try {
-                    await fetch(APPS_SCRIPT_POST_URL, {
-                        method: "POST",
-                        mode: "no-cors",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(newRecord)
-                    });
-                } catch (err) {
-                    console.warn("Apps Script POST skipped:", err);
-                }
-            }
-        }
-
-        window.onload = function () {
-            initCharts();
-            rebuildMonthDropdown();
-            renderDashboard();
-            syncFromGoogleSheet();
-            setInterval(syncFromGoogleSheet, 30000);
-        };
-    </script>
+  <script src="app.js"></script>
 </body>
 </html>
