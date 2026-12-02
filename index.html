@@ -108,7 +108,7 @@
       <div id="supervisorLeaderboardList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
     </section>
 
-    <!-- 2B. TEAM WISE TRANSFER (ORIGINAL HORIZONTAL GRADIENT BAR CHART) -->
+    <!-- 2B. TEAM WISE TRANSFER -->
     <section class="cyber-card rounded-2xl p-5">
       <div class="mb-4">
         <h3 class="font-bold text-white text-sm sm:text-base"><span class="w-2 h-4 bg-neonViolet inline-block mr-1"></span> Team Wise Transfer</h3>
@@ -117,7 +117,7 @@
       <div class="h-72 relative"><canvas id="tlImpactChart"></canvas></div>
     </section>
 
-    <!-- 2C. CALL TREND (ORIGINAL 30 DAYS GROUPED BAR VIEW: INBOUND VS OUTBOUND) -->
+    <!-- 2C. CALL TREND (SEPARATE FULL-WIDTH 30 DAYS BAR CHART) -->
     <section class="cyber-card rounded-2xl p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
@@ -292,7 +292,7 @@
     // Optional: Paste your deployed Google Apps Script Web App URL here for Two-Way POST/GET Sync
     const APPS_SCRIPT_URL = "";
 
-    // Direct Google Sheet "Call Details" CSV feed (Reads all rows accurately without API key)
+    // Direct Google Sheet "Call Details" CSV feed
     const SHEET_ID = "1DZ6jAnqnGYfrk8xGZWgT680oc3Vv0W54-Ph05IcfYI8";
     const SHEET_NAME = "Call Details";
     const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
@@ -311,9 +311,26 @@
       "Shajjadul Rhythm"
     ];
 
+    // Seed with 1st Nov 2026 calls only if remote data hasn't loaded yet
+    const SEED_CALLS = [
+      { date: "2026-11-01", msisdn: "1759018235", avaya: "115582", csaName: "Afroja Nusrat Prome", teamLeader: "Shajjadul Rhythm", skill: "Premium", supervisorInCall: "Sanjida Islam Tinny", callType: "Inbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1711090068", avaya: "115388", csaName: "Umme tabassum", teamLeader: "Sattazit Gosh", skill: "Premium", supervisorInCall: "Sattazit Gosh", callType: "Inbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1735779979", avaya: "112794", csaName: "Sharmin Akter Rima", teamLeader: "Md Ariful Islam Niloy", skill: "Premium", supervisorInCall: "Sanjida Islam Tinny", callType: "Outbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1797012128", avaya: "116247", csaName: "Aklima Sultana Mitu", teamLeader: "Nusrat Jahan Tamanna", skill: "Mass", supervisorInCall: "Sanjida Islam Tinny", callType: "Inbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1751183895", avaya: "115916", csaName: "Mst Najnin Sultana Sifat", teamLeader: "Sanjida Islam Tinny", skill: "Mass", supervisorInCall: "Sattazit Gosh", callType: "Outbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1305759495", avaya: "115984", csaName: "Nirab Kanti Dey", teamLeader: "Mohammad Imam Hossain", skill: "Mass", supervisorInCall: "Sattazit Gosh", callType: "Outbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1318412729", avaya: "116160", csaName: "Jannatul Ferdous", teamLeader: "Nusrat Jahan Tamanna", skill: "Mass", supervisorInCall: "Sattazit Gosh", callType: "Outbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1713197668", avaya: "115550", csaName: "Rahatunnesa Mimsa", teamLeader: "Shajjadul Rhythm", skill: "Premium", supervisorInCall: "Sattazit Gosh", callType: "Inbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1723019510", avaya: "115358", csaName: "Israt Jahan", teamLeader: "Sattazit Gosh", skill: "Premium", supervisorInCall: "Sanjida Islam Tinny", callType: "Inbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1724116948", avaya: "116068", csaName: "Mahim Azad", teamLeader: "Mohammad Imam Hossain", skill: "Mass", supervisorInCall: "Mohammad Imam Hossain", callType: "Inbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1712323015", avaya: "115886", csaName: "Avijit Paul", teamLeader: "Sattazit Gosh", skill: "Premium", supervisorInCall: "Sattazit Gosh", callType: "Inbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1743985814", avaya: "116162", csaName: "Mahadi Hasan", teamLeader: "Mohammad Imam Hossain", skill: "Mass", supervisorInCall: "Mohammad Imam Hossain", callType: "Inbound", remarks: "" },
+      { date: "2026-11-01", msisdn: "1714620134", avaya: "116068", csaName: "Mahim Azad", teamLeader: "Mohammad Imam Hossain", skill: "Mass", supervisorInCall: "Mohammad Imam Hossain", callType: "Inbound", remarks: "" }
+    ];
+
     let dashboardData = {
       supervisors: [...DEFAULT_SUPERVISORS],
-      calls: [],
+      calls: [...SEED_CALLS],
       alignment: []
     };
 
@@ -345,7 +362,6 @@
       return `${MONTH_NAMES[idx] || m} ${y}`;
     }
 
-    // Robust CSV parser supporting quoted commas
     function parseCSVRows(csvText) {
       const rows = [];
       let row = [];
@@ -364,12 +380,8 @@
         } else if (ch === ',' && !inQuotes) {
           row.push(field.trim());
           field = "";
-        } else if ((ch === '
-' || ch === '
-') && !inQuotes) {
-          if (ch === '
-' && next === '
-') i++;
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
           row.push(field.trim());
           if (row.some(cell => cell !== "")) rows.push(row);
           row = [];
@@ -390,19 +402,17 @@
       if (!str) return "";
 
       if (str.startsWith("Date(")) {
-        const nums = str.match(/\d+/g).map(Number);
-        if (nums.length >= 3) {
-          return `${nums[0]}-${String(nums[1] + 1).padStart(2, "0")}-${String(nums[2]).padStart(2, "0")}`;
+        const nums = str.match(/\d+/g);
+        if (nums && nums.length >= 3) {
+          return `${nums[0]}-${String(Number(nums[1]) + 1).padStart(2, "0")}-${String(nums[2]).padStart(2, "0")}`;
         }
       }
 
-      // YYYY-MM-DD or YYYY/MM/DD
       const ymd = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
       if (ymd) {
         return `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
       }
 
-      // DD-MMM-YY or DD-MMM-YYYY (e.g., 1-Nov-26, 24-Nov-2026)
       const dmyMon = str.match(/^(\d{1,2})[-\/\s]([A-Za-z]{3,9})[-\/\s](\d{2,4})$/);
       if (dmyMon) {
         const day = dmyMon[1].padStart(2, "0");
@@ -415,7 +425,6 @@
         }
       }
 
-      // MM/DD/YYYY or DD/MM/YYYY
       const slash = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
       if (slash) {
         let p1 = parseInt(slash[1], 10);
@@ -533,11 +542,11 @@
         try {
           const res = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`);
           const json = await res.json();
-          if (json && Array.isArray(json.calls)) {
+          if (json && Array.isArray(json.calls) && json.calls.length > 0) {
             dashboardData.calls = json.calls.map(c => ({
               ...c,
-              date: normalizeDate(c.date)
-            })).filter(c => c.date && c.msisdn);
+              date: normalizeDate(c.date) || String(c.date || "").slice(0, 10)
+            })).filter(c => c.msisdn || c.csaName);
             if (Array.isArray(json.alignment)) dashboardData.alignment = json.alignment;
             if (Array.isArray(json.supervisors) && json.supervisors.length) dashboardData.supervisors = json.supervisors;
             loaded = true;
@@ -547,13 +556,34 @@
         }
       }
 
-      // 2. Direct Google Sheet "Call Details" CSV feed (Reads all rows cleanly without loss)
+      // 2. Try GitHub data.json (pushed by Apps.txt)
+      if (!loaded) {
+        try {
+          const res = await fetch(`./data.json?t=${Date.now()}`);
+          if (res.ok) {
+            const json = await res.json();
+            if (json && Array.isArray(json.calls) && json.calls.length > 0) {
+              dashboardData.calls = json.calls.map(c => ({
+                ...c,
+                date: normalizeDate(c.date) || String(c.date || "").slice(0, 10)
+              })).filter(c => c.msisdn || c.csaName);
+              if (Array.isArray(json.alignment)) dashboardData.alignment = json.alignment;
+              if (Array.isArray(json.supervisors) && json.supervisors.length) dashboardData.supervisors = json.supervisors;
+              loaded = true;
+            }
+          }
+        } catch (e) {
+          console.warn("data.json fetch skipped:", e);
+        }
+      }
+
+      // 3. Try Direct Google Sheet "Call Details" CSV feed
       if (!loaded) {
         try {
           const res = await fetch(`${SHEET_CSV_URL}&_=${Date.now()}`);
           if (res.ok) {
             const csvText = await res.text();
-            if (!csvText.trim().startsWith("<!DOCTYPE")) {
+            if (!csvText.trim().startsWith("<!DOCTYPE") && !csvText.trim().startsWith("<html")) {
               const rows = parseCSVRows(csvText);
               const calls = [];
 
@@ -564,8 +594,6 @@
                 const col2 = String(r[2] || "").trim();
                 if (!dateStr || (!col1 && !col2)) continue;
 
-                // Sheet "Call Details" has [Date, AVAYA ID, Dialed MSISDN, ...]
-                // Excel/Apps Script may have [Date, Dialed MSISDN, AVAYA ID, ...]
                 let avaya = col1;
                 let msisdn = col2;
                 if (col1.length >= 8 && col2.length <= 7) {
@@ -593,26 +621,7 @@
             }
           }
         } catch (e) {
-          console.warn("Direct Sheet CSV fetch failed:", e);
-        }
-      }
-
-      // 3. Fallback to GitHub data.json
-      if (!loaded) {
-        try {
-          const res = await fetch(`./data.json?t=${Date.now()}`);
-          const json = await res.json();
-          if (json && Array.isArray(json.calls)) {
-            dashboardData.calls = json.calls.map(c => ({
-              ...c,
-              date: normalizeDate(c.date)
-            })).filter(c => c.date && c.msisdn);
-            if (Array.isArray(json.alignment)) dashboardData.alignment = json.alignment;
-            if (Array.isArray(json.supervisors) && json.supervisors.length) dashboardData.supervisors = json.supervisors;
-            loaded = true;
-          }
-        } catch (e) {
-          console.warn("data.json fetch failed:", e);
+          console.warn("Direct Sheet CSV fetch skipped:", e);
         }
       }
 
@@ -621,13 +630,10 @@
       renderAll();
 
       if (syncText && syncDot) {
-        if (loaded) {
-          syncDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-          syncText.innerText = `Instant Sync Active (${dashboardData.calls.length} total) • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-        } else {
-          syncDot.className = "w-2 h-2 rounded-full bg-amber-400";
-          syncText.innerText = "Check Sheet Sharing / data.json";
-        }
+        syncDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        syncText.innerText = loaded
+          ? `Instant Sync Active (${dashboardData.calls.length} calls) • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+          : `Ready • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
       }
     }
 
@@ -773,7 +779,6 @@
       `).join("");
     }
 
-    // 2B. TEAM WISE TRANSFER (Original Horizontal Gradient Bar Chart)
     function renderTeamLeaderChart(monthCalls) {
       const tlMap = {};
       dashboardData.supervisors.forEach(s => { tlMap[s] = 0; });
@@ -836,7 +841,6 @@
       });
     }
 
-    // 2C. CALL TREND (Original 30 Days Grouped Bar View: Inbound vs Outbound)
     function renderDailyTrendChart(monthCalls, selectedMonth) {
       const targetMonth = selectedMonth === "ALL" ? getCurrentMonthKey() : selectedMonth;
       const [yr, mo] = targetMonth.split("-").map(Number);
