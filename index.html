@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supervisor Call Analytics | Live Sync</title>
+    <title>Supervisor Call Analytics | Royal Cyber Theme</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -24,7 +24,7 @@
         body { background-color: var(--bg-base); color: var(--text-main); display: flex; min-height: 100vh; overflow-x: hidden; }
 
         /* Sidebar */
-        aside { width: 260px; background: rgba(10, 14, 26, 0.95); border-right: 1px solid var(--border-glow); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; }
+        aside { width: 260px; background: rgba(10, 14, 26, 0.95); border-right: 1px solid var(--border-glow); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; transition: all 0.3s ease; }
         .brand { padding: 24px; font-size: 1.1rem; font-weight: 700; color: var(--cyan); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
         .nav-links { list-style: none; padding: 20px 15px; display: flex; flex-direction: column; gap: 8px; }
         .nav-links li { padding: 12px 16px; border-radius: 10px; cursor: pointer; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 12px; transition: all 0.2s; }
@@ -42,9 +42,9 @@
 
         /* KPI Cards Grid */
         .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
-        .kpi-card { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
+        .kpi-card { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; backdrop-filter: blur(10px); position: relative; overflow: hidden; }
         .kpi-card::after { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--cyan); }
-        .kpi-title { font-size: 0.85rem; color: var(--text-muted); }
+        .kpi-title { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
         .kpi-value { font-size: 1.8rem; font-weight: 700; color: #fff; }
         .kpi-sub { font-size: 0.75rem; color: var(--success); }
 
@@ -55,19 +55,20 @@
         .chart-header h3 { font-size: 1rem; font-weight: 600; color: #fff; }
         .canvas-container { position: relative; height: 280px; width: 100%; }
 
-        /* Tables */
+        /* Tables & Leaderboard */
         .tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         .data-table th, .data-table td { padding: 12px 14px; text-align: left; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
         .data-table th { color: var(--text-muted); font-weight: 600; background: rgba(255,255,255,0.02); }
         .data-table tr:hover { background: rgba(0, 242, 254, 0.03); }
+
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
         .badge.inbound { background: rgba(16, 185, 129, 0.15); color: var(--success); }
         .badge.outbound { background: rgba(244, 63, 94, 0.15); color: var(--danger); }
 
         /* Modal Popup Styling */
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
-        .modal-content { background: #121826; border: 1px solid var(--cyan); padding: 30px; border-radius: 16px; width: 450px; display: flex; flex-direction: column; gap: 15px; }
+        .modal-content { background: #121826; border: 1px solid var(--cyan); padding: 30px; border-radius: 16px; width: 450px; max-width: 92%; display: flex; flex-direction: column; gap: 15px; }
         .modal-content h3 { color: var(--cyan); margin-bottom: 5px; }
         .form-group { display: flex; flex-direction: column; gap: 5px; }
         .form-group label { font-size: 0.8rem; color: var(--text-muted); }
@@ -88,11 +89,14 @@
 
     <!-- Sidebar -->
     <aside>
-        <div class="brand">⚡ <span>CyberCall</span></div>
+        <div class="brand">
+            ⚡ <span>CyberCall AI</span>
+        </div>
         <ul class="nav-links">
-            <li class="active">📊 <span>Overview</span></li>
-            <li onclick="alert('Switching to Call Log view')">📞 <span>Call Details</span></li>
-            <li onclick="alert('Switching to Supervisors view')">👑 <span>Supervisors</span></li>
+            <li class="active" onclick="switchTab('overview', this)">📊 <span>Overview</span></li>
+            <li onclick="switchTab('calls', this)">📞 <span>Call Details</span></li>
+            <li onclick="switchTab('supervisors', this)">👑 <span>Supervisors</span></li>
+            <li onclick="switchTab('agents', this)">👥 <span>Roster Agents</span></li>
         </ul>
     </aside>
 
@@ -100,14 +104,14 @@
     <main>
         <header>
             <div class="header-title">
-                <h1>Supervisor Call Analytics Dashboard</h1>
-                <p id="liveStatusText">Real-time Google Sheet Live Sync & Call Logging</p>
+                <h1 id="page-title">Supervisor Call Analytics Dashboard</h1>
+                <p id="syncStatus">Live synchronized from Google Sheet ("Call Details")</p>
             </div>
             <div class="header-actions">
                 <select id="monthFilter" class="month-select" onchange="onMonthFilterChange()">
                     <option value="CURRENT">Current Month</option>
                 </select>
-                <span style="font-size: 0.85rem; color: var(--success);">● Live Connected</span>
+                <span style="font-size: 0.85rem; color: var(--cyan);">● Live Sync Active</span>
                 <button class="btn-live" onclick="openModal()">+ Log New Call</button>
             </div>
         </header>
@@ -115,31 +119,93 @@
         <!-- KPI Cards -->
         <div class="kpi-grid">
             <div class="kpi-card">
-                <span class="kpi-title">Total Calls Logged</span>
+                <span class="kpi-title">Total Calls Handled</span>
                 <span class="kpi-value" id="kpi-total">13</span>
                 <span class="kpi-sub" id="kpi-month-sub">▲ Current Month</span>
             </div>
             <div class="kpi-card" style="--cyan: var(--violet)">
-                <span class="kpi-title">Active Supervisors</span>
-                <span class="kpi-value" id="kpi-sups">11</span>
-                <span class="kpi-sub" style="color: var(--violet)">Team Leads Active</span>
+                <span class="kpi-title">Inbound vs Outbound</span>
+                <span class="kpi-value" id="kpi-ratio">9 / 4</span>
+                <span class="kpi-sub" style="color: var(--violet)" id="kpi-ratio-sub">Inbound Dominant</span>
             </div>
             <div class="kpi-card" style="--cyan: var(--blue)">
-                <span class="kpi-title">Total Roster Agents</span>
-                <span class="kpi-value">230</span>
-                <span class="kpi-sub" style="color: var(--blue)">CTG Site</span>
+                <span class="kpi-title">Active Supervisors</span>
+                <span class="kpi-value" id="kpi-sups">3 / 11</span>
+                <span class="kpi-sub" style="color: var(--blue)" id="kpi-sups-sub">Sattazit, Sanjida, Imam</span>
+            </div>
+            <div class="kpi-card" style="--cyan: var(--success)">
+                <span class="kpi-title">Active Roster Agents</span>
+                <span class="kpi-value" id="kpi-roster">230</span>
+                <span class="kpi-sub" style="color: var(--success)">CTG Site Active</span>
             </div>
         </div>
 
-        <!-- Charts -->
+        <!-- Charts Section -->
         <div class="charts-grid">
             <div class="chart-box">
-                <div class="chart-header"><h3>Call Volume Trend</h3></div>
-                <div class="canvas-container"><canvas id="trendChart"></canvas></div>
+                <div class="chart-header">
+                    <h3 id="trendTitle">Day-Wise Call Volume Trend</h3>
+                    <span style="font-size: 0.8rem; color: var(--text-muted)" id="trendSub">Month View</span>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
             </div>
             <div class="chart-box">
-                <div class="chart-header"><h3>Supervisor Distribution</h3></div>
-                <div class="canvas-container"><canvas id="supPieChart"></canvas></div>
+                <div class="chart-header">
+                    <h3>Supervisor Call Share</h3>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="supPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables Section -->
+        <div class="tables-grid">
+            <div class="chart-box">
+                <div class="chart-header">
+                    <h3>Supervisor Leaderboard</h3>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Supervisor Name</th>
+                                <th>Calls Handled</th>
+                            </tr>
+                        </thead>
+                        <tbody id="supTableBody">
+                            <tr><td>1</td><td>Sattazit Gosh</td><td>6</td></tr>
+                            <tr><td>2</td><td>Sanjida Islam Tinny</td><td>4</td></tr>
+                            <tr><td>3</td><td>Mohammad Imam Hossain</td><td>3</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <div class="chart-header">
+                    <h3>Recent Call Transfer Log</h3>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>CSA Name</th>
+                                <th>Skill</th>
+                                <th>Type</th>
+                            </tr>
+                        </thead>
+                        <tbody id="callTableBody">
+                            <tr><td>2026-11-01</td><td>Afroja Nusrat Prome</td><td>Premium</td><td><span class="badge inbound">Inbound</span></td></tr>
+                            <tr><td>2026-11-01</td><td>Umme tabassum</td><td>Premium</td><td><span class="badge inbound">Inbound</span></td></tr>
+                            <tr><td>2026-11-01</td><td>Sharmin Akter Rima</td><td>Premium</td><td><span class="badge outbound">Outbound</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </main>
