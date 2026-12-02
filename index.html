@@ -23,71 +23,258 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
         body { background-color: var(--bg-base); color: var(--text-main); display: flex; min-height: 100vh; overflow-x: hidden; }
 
-        /* Sidebar */
-        aside { width: 260px; background: rgba(10, 14, 26, 0.95); border-right: 1px solid var(--border-glow); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; transition: all 0.3s ease; }
-        .brand { padding: 24px; font-size: 1.1rem; font-weight: 700; color: var(--cyan); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .nav-links { list-style: none; padding: 20px 15px; display: flex; flex-direction: column; gap: 8px; }
-        .nav-links li { padding: 12px 16px; border-radius: 10px; cursor: pointer; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 12px; transition: all 0.2s; }
-        .nav-links li:hover, .nav-links li.active { background: linear-gradient(90deg, rgba(0, 242, 254, 0.15), transparent); color: var(--cyan); border-left: 3px solid var(--cyan); }
+        /* Left Sidebar */
+        aside {
+            width: 260px;
+            background: rgba(10, 14, 26, 0.95);
+            border-right: 1px solid var(--border-glow);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+        .brand {
+            padding: 24px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--cyan);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .nav-links {
+            list-style: none;
+            padding: 20px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .nav-links li {
+            padding: 12px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+        .nav-links li:hover, .nav-links li.active {
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.15), transparent);
+            color: var(--cyan);
+            border-left: 3px solid var(--cyan);
+        }
 
-        /* Main Content */
-        main { margin-left: 260px; flex: 1; padding: 30px; display: flex; flex-direction: column; gap: 25px; }
-        header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; background: var(--bg-card); padding: 18px 25px; border-radius: 16px; border: 1px solid var(--border-glow); backdrop-filter: blur(12px); }
+        /* Main Content Area */
+        main {
+            margin-left: 260px;
+            flex: 1;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            max-width: calc(100% - 260px);
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            background: var(--bg-card);
+            padding: 18px 25px;
+            border-radius: 16px;
+            border: 1px solid var(--border-glow);
+            backdrop-filter: blur(12px);
+        }
         .header-title h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
-        .header-title p { font-size: 0.85rem; color: var(--text-muted); }
-        .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-        .month-select { background: #0a0e1a; border: 1px solid var(--cyan); color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; outline: none; }
-        .btn-live { background: rgba(0, 242, 254, 0.1); border: 1px solid var(--cyan); color: var(--cyan); padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .header-title p { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .month-select {
+            background: #0a0e1a;
+            border: 1px solid var(--cyan);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            outline: none;
+        }
+        .month-select option { background: #121826; color: #fff; }
+        .btn-live {
+            background: rgba(0, 242, 254, 0.1);
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
         .btn-live:hover { background: var(--cyan); color: #000; }
 
         /* KPI Cards Grid */
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
-        .kpi-card { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; backdrop-filter: blur(10px); position: relative; overflow: hidden; }
-        .kpi-card::after { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--cyan); }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--cyan);
+        }
         .kpi-title { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
         .kpi-value { font-size: 1.8rem; font-weight: 700; color: #fff; }
         .kpi-sub { font-size: 0.75rem; color: var(--success); }
 
         /* Charts Section */
         .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
-        .chart-box { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 16px; padding: 22px; backdrop-filter: blur(10px); }
-        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .chart-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 22px;
+            backdrop-filter: blur(10px);
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
         .chart-header h3 { font-size: 1rem; font-weight: 600; color: #fff; }
         .canvas-container { position: relative; height: 280px; width: 100%; }
 
         /* Tables & Leaderboard */
         .tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        .data-table th, .data-table td { padding: 12px 14px; text-align: left; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .data-table th { color: var(--text-muted); font-weight: 600; background: rgba(255,255,255,0.02); }
+        .data-table th, .data-table td {
+            padding: 12px 14px;
+            text-align: left;
+            font-size: 0.85rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .data-table th {
+            color: var(--text-muted);
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.02);
+        }
         .data-table tr:hover { background: rgba(0, 242, 254, 0.03); }
 
-        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
         .badge.inbound { background: rgba(16, 185, 129, 0.15); color: var(--success); }
         .badge.outbound { background: rgba(244, 63, 94, 0.15); color: var(--danger); }
 
         /* Modal Popup Styling */
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
-        .modal-content { background: #121826; border: 1px solid var(--cyan); padding: 30px; border-radius: 16px; width: 450px; max-width: 92%; display: flex; flex-direction: column; gap: 15px; }
-        .modal-content h3 { color: var(--cyan); margin-bottom: 5px; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.72);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+            padding: 16px;
+        }
+        .modal-content {
+            background: #121826;
+            border: 1px solid var(--cyan);
+            padding: 28px;
+            border-radius: 16px;
+            width: 450px;
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        .modal-content h3 { color: var(--cyan); }
         .form-group { display: flex; flex-direction: column; gap: 5px; }
         .form-group label { font-size: 0.8rem; color: var(--text-muted); }
-        .form-group input, .form-group select { background: #0a0e1a; border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; color: #fff; font-size: 0.9rem; }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-        .btn-cancel { background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; cursor: pointer; }
-        .btn-submit { background: var(--cyan); color: #000; border: none; padding: 8px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .form-group input, .form-group select {
+            background: #0a0e1a;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 10px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: var(--cyan); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+        .btn-cancel {
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-submit {
+            background: var(--cyan);
+            color: #000;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Non-blocking Status Banner */
+        .status-toast {
+            display: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            background: rgba(0, 242, 254, 0.12);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            color: var(--cyan);
+        }
 
         @media(max-width: 1024px) {
             .charts-grid, .tables-grid { grid-template-columns: 1fr; }
             aside { width: 70px; }
             aside .brand span, aside .nav-links span { display: none; }
-            main { margin-left: 70px; }
+            main { margin-left: 70px; max-width: calc(100% - 70px); padding: 18px; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Sidebar -->
+    <!-- Left Sidebar -->
     <aside>
         <div class="brand">
             ⚡ <span>CyberCall AI</span>
@@ -100,28 +287,32 @@
         </ul>
     </aside>
 
-    <!-- Main Content -->
+    <!-- Main Content Area -->
     <main>
         <header>
             <div class="header-title">
                 <h1 id="page-title">Supervisor Call Analytics Dashboard</h1>
-                <p id="syncStatus">Live synchronized from Google Sheet ("Call Details")</p>
+                <p id="syncStatusText">Live synchronized from Google Sheet "Call Details" (Fallback active)</p>
             </div>
             <div class="header-actions">
                 <select id="monthFilter" class="month-select" onchange="onMonthFilterChange()">
-                    <option value="CURRENT">Current Month</option>
+                    <option value="2026-12">Dec 2026 (Current)</option>
+                    <option value="2026-11">Nov 2026</option>
+                    <option value="ALL">All Months</option>
                 </select>
                 <span style="font-size: 0.85rem; color: var(--cyan);">● Live Sync Active</span>
-                <button class="btn-live" onclick="openModal()">+ Log New Call</button>
+                <button class="btn-live" onclick="openLogModal()">+ Log New Call</button>
             </div>
         </header>
 
-        <!-- KPI Cards -->
+        <div id="feedbackBanner" class="status-toast"></div>
+
+        <!-- 4 KPI Cards -->
         <div class="kpi-grid">
             <div class="kpi-card">
                 <span class="kpi-title">Total Calls Handled</span>
                 <span class="kpi-value" id="kpi-total">13</span>
-                <span class="kpi-sub" id="kpi-month-sub">▲ Current Month</span>
+                <span class="kpi-sub" id="kpi-total-sub">▲ 100% Verified Record</span>
             </div>
             <div class="kpi-card" style="--cyan: var(--violet)">
                 <span class="kpi-title">Inbound vs Outbound</span>
@@ -140,12 +331,12 @@
             </div>
         </div>
 
-        <!-- Charts Section -->
+        <!-- 2 Charts Section -->
         <div class="charts-grid">
             <div class="chart-box">
                 <div class="chart-header">
-                    <h3 id="trendTitle">Day-Wise Call Volume Trend</h3>
-                    <span style="font-size: 0.8rem; color: var(--text-muted)" id="trendSub">Month View</span>
+                    <h3>Day-Wise Call Volume Trend</h3>
+                    <span style="font-size: 0.8rem; color: var(--text-muted)" id="chartPeriodLabel">Nov 2026</span>
                 </div>
                 <div class="canvas-container">
                     <canvas id="trendChart"></canvas>
@@ -161,7 +352,7 @@
             </div>
         </div>
 
-        <!-- Tables Section -->
+        <!-- 2 Tables Section -->
         <div class="tables-grid">
             <div class="chart-box">
                 <div class="chart-header">
@@ -176,22 +367,18 @@
                                 <th>Calls Handled</th>
                             </tr>
                         </thead>
-                        <tbody id="supTableBody">
-                            <tr><td>1</td><td>Sattazit Gosh</td><td>6</td></tr>
-                            <tr><td>2</td><td>Sanjida Islam Tinny</td><td>4</td></tr>
-                            <tr><td>3</td><td>Mohammad Imam Hossain</td><td>3</td></tr>
-                        </tbody>
+                        <tbody id="supTableBody"></tbody>
                     </table>
                 </div>
             </div>
 
             <div class="chart-box">
                 <div class="chart-header">
-                    <h3>Recent Call Transfer Log</h3>
+                    <h3 id="rightTableTitle">Recent Call Transfer Log</h3>
                 </div>
                 <div style="overflow-x: auto;">
                     <table class="data-table">
-                        <thead>
+                        <thead id="rightTableHead">
                             <tr>
                                 <th>Date</th>
                                 <th>CSA Name</th>
@@ -199,29 +386,25 @@
                                 <th>Type</th>
                             </tr>
                         </thead>
-                        <tbody id="callTableBody">
-                            <tr><td>2026-11-01</td><td>Afroja Nusrat Prome</td><td>Premium</td><td><span class="badge inbound">Inbound</span></td></tr>
-                            <tr><td>2026-11-01</td><td>Umme tabassum</td><td>Premium</td><td><span class="badge inbound">Inbound</span></td></tr>
-                            <tr><td>2026-11-01</td><td>Sharmin Akter Rima</td><td>Premium</td><td><span class="badge outbound">Outbound</span></td></tr>
-                        </tbody>
+                        <tbody id="callTableBody"></tbody>
                     </table>
                 </div>
             </div>
         </div>
     </main>
 
-    <!-- Log Call Modal -->
+    <!-- Log New Call Modal -->
     <div class="modal" id="callModal">
         <div class="modal-content">
             <h3>Log New Supervisor Call</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Enter details to push directly to Google Sheet.</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Adds call record to the dashboard and pushes to Google Sheet if configured.</p>
             <div class="form-group">
                 <label>Date</label>
                 <input type="date" id="callDate" value="2026-12-02">
             </div>
             <div class="form-group">
                 <label>Dialed MSISDN</label>
-                <input type="text" id="callMsisdn" placeholder="e.g. 1759018235">
+                <input type="text" id="callMsisdn" placeholder="e.g. 01759018235">
             </div>
             <div class="form-group">
                 <label>AVAYA ID</label>
@@ -232,27 +415,549 @@
                 <input type="text" id="callCsa" placeholder="e.g. Afroja Nusrat Prome">
             </div>
             <div class="form-group">
+                <label>Team Leader</label>
+                <input type="text" id="callTl" placeholder="e.g. Shajjadul Rhythm">
+            </div>
+            <div class="form-group">
+                <label>Skill</label>
+                <select id="callSkill">
+                    <option value="Premium">Premium</option>
+                    <option value="Mass">Mass</option>
+                </select>
+            </div>
+            <div class="form-group">
                 <label>Supervisor in Call</label>
                 <select id="callSup">
-                    <option>Sattazit Gosh</option>
-                    <option>Sanjida Islam Tinny</option>
-                    <option>Mohammad Imam Hossain</option>
+                    <option value="Sattazit Gosh">Sattazit Gosh</option>
+                    <option value="Sanjida Islam Tinny">Sanjida Islam Tinny</option>
+                    <option value="Mohammad Imam Hossain">Mohammad Imam Hossain</option>
+                    <option value="Fahad Hridoy">Fahad Hridoy</option>
+                    <option value="Faria Sharmin Etu">Faria Sharmin Etu</option>
+                    <option value="Mohammad Sabbir Hossain">Mohammad Sabbir Hossain</option>
+                    <option value="Nusrat Jahan Tamanna">Nusrat Jahan Tamanna</option>
+                    <option value="Kazi Md.Tareque">Kazi Md.Tareque</option>
+                    <option value="Md Zahidul Islam Siam">Md Zahidul Islam Siam</option>
+                    <option value="Md Ariful Islam Niloy">Md Ariful Islam Niloy</option>
+                    <option value="Shajjadul Rhythm">Shajjadul Rhythm</option>
                 </select>
             </div>
             <div class="form-group">
                 <label>Call Type</label>
                 <select id="callType">
-                    <option>Inbound</option>
-                    <option>Outbound</option>
+                    <option value="Inbound">Inbound</option>
+                    <option value="Outbound">Outbound</option>
                 </select>
             </div>
             <div class="modal-actions">
-                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
-                <button class="btn-submit" onclick="submitCall()">Submit to Sheet</button>
+                <button class="btn-cancel" onclick="closeLogModal()">Cancel</button>
+                <button class="btn-submit" onclick="submitNewCall()">Save Call</button>
             </div>
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <script>
+        // =========================================================================
+        // CONFIGURATION & FALLBACK DATASET (EXACT 13 CALLS FROM 2026-11-01)
+        // =========================================================================
+        const SHEET_ID = "1DZ6jAnqnGYfrk8xGZWgT680oc3Vv0W54-Ph05IcfYI8";
+        const SHEET_NAME = "Call Details";
+        const APPS_SCRIPT_POST_URL = ""; // Optional: Paste deployed Apps Script Web App URL here
+
+        const ALL_SUPERVISORS = [
+            "Sattazit Gosh",
+            "Sanjida Islam Tinny",
+            "Mohammad Imam Hossain",
+            "Fahad Hridoy",
+            "Faria Sharmin Etu",
+            "Mohammad Sabbir Hossain",
+            "Nusrat Jahan Tamanna",
+            "Kazi Md.Tareque",
+            "Md Zahidul Islam Siam",
+            "Md Ariful Islam Niloy",
+            "Shajjadul Rhythm"
+        ];
+
+        const FALLBACK_CALLS = [
+            { date: "2026-11-01", msisdn: "01759018235", avaya: "115582", csa: "Afroja Nusrat Prome", tl: "Shajjadul Rhythm", skill: "Premium", sup: "Sanjida Islam Tinny", type: "Inbound" },
+            { date: "2026-11-01", msisdn: "01711090068", avaya: "115388", csa: "Umme tabassum", tl: "Sattazit Gosh", skill: "Premium", sup: "Sattazit Gosh", type: "Inbound" },
+            { date: "2026-11-01", msisdn: "01735779979", avaya: "112794", csa: "Sharmin Akter Rima", tl: "Md Ariful Islam Niloy", skill: "Premium", sup: "Sanjida Islam Tinny", type: "Outbound" },
+            { date: "2026-11-01", msisdn: "01797012128", avaya: "116247", csa: "Aklima Sultana Mitu", tl: "Nusrat Jahan Tamanna", skill: "Mass", sup: "Sanjida Islam Tinny", type: "Inbound" },
+            { date: "2026-11-01", msisdn: "01751183895", avaya: "115916", csa: "Mst Najnin Sultana Sifat", tl: "Sanjida Islam Tinny", skill: "Mass", sup: "Sattazit Gosh", type: "Outbound" },
+            { date: "2026-11-01", msisdn: "01305759495", avaya: "115984", csa: "Nirab Kanti Dey", tl: "Mohammad Imam Hossain", skill: "Mass", sup: "Sattazit Gosh", type: "Outbound" },
+            { date: "2026-11-01", msisdn: "01318412729", avaya: "116160", csa: "Jannatul Ferdous", tl: "Nusrat Jahan Tamanna", skill: "Mass", sup: "Sattazit Gosh", type: "Outbound" },
+            { date: "2026-11-01", msisdn: "01713197668", avaya: "115550", csa: "Rahatunnesa Mimsa", tl: "Shajjadul Rhythm", skill: "Premium", sup: "Sattazit Gosh", type: "Inbound" },
+            { date: "2026-11-01", msisdn: "01723019510", avaya: "115358", csa: "Israt Jahan", tl: "Sattazit Gosh", skill: "Premium", sup: "Sanjida Islam Tinny", type: "Inbound" },
+            { date: "2026-11-01", msisdn: "01724116948", avaya: "116068", csa: "Mahim Azad", tl: "Mohammad Imam Hossain", skill: "Mass", sup: "Mohammad Imam Hossain", type: "Inbound" },
+            { date: "2026-11-01", msisdn: "01712323015", avaya: "115886", csa: "Avijit Paul", tl: "Sattazit Gosh", skill: "Premium", sup: "Sattazit Gosh", type: "Inbound" },
+            { date: "2026-11-01", msisdn: "01743985814", avaya: "116162", csa: "Mahadi Hasan", tl: "Mohammad Imam Hossain", skill: "Mass", sup: "Mohammad Imam Hossain", type: "Inbound" },
+            { date: "2026-11-01", msisdn: "01714620134", avaya: "116068", csa: "Mahim Azad", tl: "Mohammad Imam Hossain", skill: "Mass", sup: "Mohammad Imam Hossain", type: "Inbound" }
+        ];
+
+        const ROSTER_SAMPLE = [
+            { avaya: "111438", name: "Shamima Quader", lob: "Outbound", status: "Active" },
+            { avaya: "112166", name: "Mitu Acharjee", lob: "Retailer-456", status: "Active" },
+            { avaya: "112245", name: "Fatema Akter", lob: "Live Chat", status: "Active" },
+            { avaya: "115582", name: "Afroja Nusrat Prome", lob: "Premium", status: "Active" },
+            { avaya: "116068", name: "Mahim Azad", lob: "Mass", status: "Active" }
+        ];
+
+        const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const MONTH_MAP = {
+            jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+            jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+        };
+
+        let callsData = [...FALLBACK_CALLS];
+        let currentTab = "overview";
+        let userSelectedMonth = false;
+        let trendChart = null;
+        let supPieChart = null;
+
+        function getCurrentMonthKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        }
+
+        function formatMonthTitle(key) {
+            if (key === "ALL") return "All Months";
+            const parts = key.split("-");
+            if (parts.length !== 2) return key;
+            const mIdx = parseInt(parts[1], 10) - 1;
+            return `${MONTH_SHORT[mIdx] || parts[1]} ${parts[0]}`;
+        }
+
+        function showBanner(msg) {
+            const el = document.getElementById("feedbackBanner");
+            if (!el) return;
+            el.textContent = msg;
+            el.style.display = "block";
+            setTimeout(() => { el.style.display = "none"; }, 3500);
+        }
+
+        // =========================================================================
+        // DATE PARSER (Handles gviz Date(), ISO YYYY-MM-DD, and "1-Nov-26")
+        // =========================================================================
+        function parseDateValue(cell) {
+            if (!cell) return null;
+            const raw = cell.v !== undefined ? cell.v : cell;
+            const formatted = cell.f ? String(cell.f).trim() : String(raw).trim();
+
+            if (typeof raw === "string" && raw.startsWith("Date(")) {
+                const nums = raw.match(/\d+/g);
+                if (nums && nums.length >= 3) {
+                    const y = parseInt(nums[0], 10);
+                    const m = parseInt(nums[1], 10) + 1;
+                    const d = parseInt(nums[2], 10);
+                    return {
+                        iso: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+                        monthKey: `${y}-${String(m).padStart(2, "0")}`
+                    };
+                }
+            }
+
+            // Match formats like "1-Nov-26" or "01-Nov-2026"
+            const dmyMatch = formatted.match(/^(\d{1,2})[-/\s]([A-Za-z]{3,})[-/\s](\d{2,4})$/);
+            if (dmyMatch) {
+                const d = parseInt(dmyMatch[1], 10);
+                const monStr = dmyMatch[2].slice(0, 3).toLowerCase();
+                const m = MONTH_MAP[monStr];
+                let y = parseInt(dmyMatch[3], 10);
+                if (y < 100) y = 2000 + y;
+                if (m) {
+                    return {
+                        iso: `${y}-${m}-${String(d).padStart(2, "0")}`,
+                        monthKey: `${y}-${m}`
+                    };
+                }
+            }
+
+            const dt = new Date(formatted);
+            if (!isNaN(dt.getTime()) && dt.getFullYear() > 1999) {
+                const y = dt.getFullYear();
+                const m = dt.getMonth() + 1;
+                const d = dt.getDate();
+                return {
+                    iso: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+                    monthKey: `${y}-${String(m).padStart(2, "0")}`
+                };
+            }
+
+            return null;
+        }
+
+        // =========================================================================
+        // LIVE GOOGLE SHEET FETCH WITH SAFE FALLBACK
+        // =========================================================================
+        async function syncFromGoogleSheet() {
+            const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`;
+            try {
+                const resp = await fetch(url);
+                const text = await resp.text();
+                const sIdx = text.indexOf("{");
+                const eIdx = text.lastIndexOf("}");
+                if (sIdx === -1 || eIdx === -1) throw new Error("Unexpected response format");
+
+                const json = JSON.parse(text.substring(sIdx, eIdx + 1));
+                const rows = (json.table && json.table.rows) || [];
+                const parsedList = [];
+
+                rows.forEach(r => {
+                    const c = r.c || [];
+                    const dt = parseDateValue(c[0]);
+                    const col1 = c[1] ? String(c[1].f || c[1].v || "").trim() : "";
+                    const col2 = c[2] ? String(c[2].f || c[2].v || "").trim() : "";
+
+                    if (!dt || (!col1 && !col2)) return;
+
+                    // Detect whether col1 is AVAYA ID (shorter) or MSISDN (longer)
+                    const isCol1Avaya = col1.length <= 7 && col2.length > 7;
+                    const avaya = isCol1Avaya ? col1 : col2;
+                    const msisdn = isCol1Avaya ? col2 : col1;
+
+                    parsedList.push({
+                        date: dt.iso,
+                        monthKey: dt.monthKey,
+                        msisdn: msisdn || "-",
+                        avaya: avaya || "-",
+                        csa: c[3] && c[3].v ? String(c[3].v).trim() : "Unknown CSA",
+                        tl: c[4] && c[4].v ? String(c[4].v).trim() : "-",
+                        skill: c[5] && c[5].v ? String(c[5].v).trim() : "Mass",
+                        sup: c[6] && c[6].v ? String(c[6].v).trim() : "Unassigned",
+                        type: c[7] && c[7].v ? String(c[7].v).trim() : "Inbound"
+                    });
+                });
+
+                if (parsedList.length > 0) {
+                    callsData = parsedList;
+                    document.getElementById("syncStatusText").textContent =
+                        `Live synced from Google Sheet "${SHEET_NAME}" (${callsData.length} records)`;
+                } else {
+                    callsData = [...FALLBACK_CALLS];
+                    document.getElementById("syncStatusText").textContent =
+                        `Showing compiled Nov 1, 2026 records (13 calls) • Sheet ready for live rows`;
+                }
+            } catch (err) {
+                callsData = [...FALLBACK_CALLS];
+                document.getElementById("syncStatusText").textContent =
+                    `Showing compiled Nov 1, 2026 records (13 calls) • Live fallback active`;
+            }
+
+            rebuildMonthDropdown();
+            renderDashboard();
+        }
+
+        // =========================================================================
+        // MONTH FILTER (DEFAULTS TO CURRENT MONTH WITH SMART FALLBACK)
+        // =========================================================================
+        function rebuildMonthDropdown() {
+            const select = document.getElementById("monthFilter");
+            if (!select) return;
+
+            const currentMonth = getCurrentMonthKey();
+            const previousChoice = select.value;
+
+            const uniqueMonths = new Set(callsData.map(item => item.date.slice(0, 7)));
+            uniqueMonths.add(currentMonth);
+            uniqueMonths.add("2026-11");
+
+            const sortedMonths = Array.from(uniqueMonths).sort().reverse();
+
+            let html = "";
+            sortedMonths.forEach(mKey => {
+                const badge = mKey === currentMonth ? " (Current)" : "";
+                html += `<option value="${mKey}">${formatMonthTitle(mKey)}${badge}</option>`;
+            });
+            html += `<option value="ALL">All Months</option>`;
+
+            select.innerHTML = html;
+
+            if (userSelectedMonth && previousChoice) {
+                select.value = previousChoice;
+            } else {
+                select.value = currentMonth;
+            }
+        }
+
+        function onMonthFilterChange() {
+            userSelectedMonth = true;
+            renderDashboard();
+        }
+
+        function getFilteredCalls() {
+            const select = document.getElementById("monthFilter");
+            const currentMonth = getCurrentMonthKey();
+            let chosen = select ? select.value : currentMonth;
+
+            let filtered = chosen === "ALL"
+                ? [...callsData]
+                : callsData.filter(c => c.date.startsWith(chosen));
+
+            // If current month (e.g., Dec 2026) has no entries yet and user hasn't explicitly picked a month,
+            // fall back to showing the compiled calls so the UI never goes blank
+            if (!userSelectedMonth && chosen === currentMonth && filtered.length === 0) {
+                filtered = [...callsData];
+                const fallbackMonth = filtered.length > 0 ? filtered[0].date.slice(0, 7) : currentMonth;
+                return { list: filtered, activeMonthLabel: `${formatMonthTitle(fallbackMonth)} (Compiled)` };
+            }
+
+            return { list: filtered, activeMonthLabel: formatMonthTitle(chosen) };
+        }
+
+        // =========================================================================
+        // RENDER KPIs, CHARTS & TABLES
+        // =========================================================================
+        function renderDashboard() {
+            const { list, activeMonthLabel } = getFilteredCalls();
+
+            const total = list.length;
+            const inbound = list.filter(c => c.type.toLowerCase() === "inbound").length;
+            const outbound = list.filter(c => c.type.toLowerCase() === "outbound").length;
+
+            const supCounts = {};
+            ALL_SUPERVISORS.forEach(s => { supCounts[s] = 0; });
+            list.forEach(c => {
+                if (!c.sup) return;
+                supCounts[c.sup] = (supCounts[c.sup] || 0) + 1;
+            });
+
+            const activeSupEntries = Object.entries(supCounts)
+                .filter(([, count]) => count > 0)
+                .sort((a, b) => b[1] - a[1]);
+
+            document.getElementById("kpi-total").textContent = total;
+            document.getElementById("kpi-total-sub").textContent = `▲ ${activeMonthLabel}`;
+            document.getElementById("kpi-ratio").textContent = `${inbound} / ${outbound}`;
+            document.getElementById("kpi-ratio-sub").textContent =
+                total === 0 ? "No calls in period" : (inbound >= outbound ? "Inbound Dominant" : "Outbound Dominant");
+            document.getElementById("kpi-sups").textContent = `${activeSupEntries.length} / ${ALL_SUPERVISORS.length}`;
+            document.getElementById("kpi-sups-sub").textContent = activeSupEntries.length > 0
+                ? activeSupEntries.slice(0, 3).map(x => x[0].split(" ")[0]).join(", ")
+                : "No active calls";
+            document.getElementById("chartPeriodLabel").textContent = activeMonthLabel;
+
+            updateCharts(list, activeSupEntries);
+            updateTables(list, activeSupEntries);
+        }
+
+        function initCharts() {
+            Chart.defaults.color = "#94a3b8";
+            Chart.defaults.borderColor = "rgba(255, 255, 255, 0.05)";
+
+            const trendCtx = document.getElementById("trendChart").getContext("2d");
+            trendChart = new Chart(trendCtx, {
+                type: "bar",
+                data: {
+                    labels: ["Nov 1"],
+                    datasets: [{
+                        label: "Daily Calls",
+                        data: [13],
+                        backgroundColor: "#00f2fe",
+                        borderRadius: 6,
+                        maxBarThickness: 42
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+
+            const pieCtx = document.getElementById("supPieChart").getContext("2d");
+            supPieChart = new Chart(pieCtx, {
+                type: "doughnut",
+                data: {
+                    labels: ["Sattazit Gosh", "Sanjida Islam Tinny", "Mohammad Imam Hossain"],
+                    datasets: [{
+                        data: [6, 4, 3],
+                        backgroundColor: ["#00f2fe", "#8b5cf6", "#3b82f6", "#10b981", "#f59e0b"],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: "bottom" } }
+                }
+            });
+        }
+
+        function updateCharts(list, activeSupEntries) {
+            const dayMap = {};
+            list.forEach(c => {
+                dayMap[c.date] = (dayMap[c.date] || 0) + 1;
+            });
+            const sortedDays = Object.keys(dayMap).sort();
+            const labels = sortedDays.length > 0
+                ? sortedDays.map(d => {
+                    const p = d.split("-");
+                    return `${MONTH_SHORT[parseInt(p[1], 10) - 1]} ${parseInt(p[2], 10)}`;
+                })
+                : ["No Data"];
+            const values = sortedDays.length > 0 ? sortedDays.map(d => dayMap[d]) : [0];
+
+            if (trendChart) {
+                trendChart.data.labels = labels;
+                trendChart.data.datasets[0].data = values;
+                trendChart.update();
+            }
+
+            if (supPieChart) {
+                supPieChart.data.labels = activeSupEntries.length > 0 ? activeSupEntries.map(x => x[0]) : ["No Calls"];
+                supPieChart.data.datasets[0].data = activeSupEntries.length > 0 ? activeSupEntries.map(x => x[1]) : [0];
+                supPieChart.update();
+            }
+        }
+
+        function updateTables(list, activeSupEntries) {
+            const supBody = document.getElementById("supTableBody");
+            const displaySups = activeSupEntries.length > 0
+                ? activeSupEntries
+                : ALL_SUPERVISORS.slice(0, 5).map(name => [name, 0]);
+
+            supBody.innerHTML = displaySups.map(([name, count], idx) => `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td>${name}</td>
+                    <td><strong>${count}</strong></td>
+                </tr>
+            `).join("");
+
+            const rightHead = document.getElementById("rightTableHead");
+            const rightBody = document.getElementById("callTableBody");
+            const rightTitle = document.getElementById("rightTableTitle");
+
+            if (currentTab === "agents") {
+                rightTitle.textContent = "Active Roster Agents (CTG Site)";
+                rightHead.innerHTML = `
+                    <tr>
+                        <th>AVAYA</th>
+                        <th>Name</th>
+                        <th>LOB</th>
+                        <th>Status</th>
+                    </tr>
+                `;
+                rightBody.innerHTML = ROSTER_SAMPLE.map(a => `
+                    <tr>
+                        <td>${a.avaya}</td>
+                        <td>${a.name}</td>
+                        <td>${a.lob}</td>
+                        <td><span class="badge inbound">${a.status}</span></td>
+                    </tr>
+                `).join("");
+                return;
+            }
+
+            rightTitle.textContent = currentTab === "calls" ? "Full Call Details Log" : "Recent Call Transfer Log";
+            rightHead.innerHTML = `
+                <tr>
+                    <th>Date</th>
+                    <th>CSA Name</th>
+                    <th>Skill</th>
+                    <th>Type</th>
+                </tr>
+            `;
+
+            const rowsToRender = currentTab === "calls" ? list.slice().reverse() : list.slice().reverse().slice(0, 8);
+            if (rowsToRender.length === 0) {
+                rightBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#94a3b8;">No call records found</td></tr>`;
+                return;
+            }
+
+            rightBody.innerHTML = rowsToRender.map(c => {
+                const badgeClass = c.type.toLowerCase() === "outbound" ? "outbound" : "inbound";
+                return `
+                    <tr>
+                        <td>${c.date}</td>
+                        <td>${c.csa}</td>
+                        <td>${c.skill}</td>
+                        <td><span class="badge ${badgeClass}">${c.type}</span></td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // =========================================================================
+        // NAVIGATION & LOG CALL MODAL HANDLERS
+        // =========================================================================
+        function switchTab(tab, el) {
+            currentTab = tab;
+            document.querySelectorAll(".nav-links li").forEach(li => li.classList.remove("active"));
+            if (el) el.classList.add("active");
+            const titles = {
+                overview: "Supervisor Call Analytics Dashboard",
+                calls: "Call Details Log",
+                supervisors: "Supervisor Performance",
+                agents: "Roster Agents Directory"
+            };
+            document.getElementById("page-title").textContent = titles[tab] || "Supervisor Call Analytics Dashboard";
+            renderDashboard();
+        }
+
+        function openLogModal() {
+            document.getElementById("callModal").style.display = "flex";
+        }
+
+        function closeLogModal() {
+            document.getElementById("callModal").style.display = "none";
+        }
+
+        async function submitNewCall() {
+            const dateVal = document.getElementById("callDate").value || "2026-12-02";
+            const msisdnVal = document.getElementById("callMsisdn").value.trim();
+            const avayaVal = document.getElementById("callAvaya").value.trim();
+            const csaVal = document.getElementById("callCsa").value.trim() || "Associate CSA";
+            const tlVal = document.getElementById("callTl").value.trim() || "Sattazit Gosh";
+            const skillVal = document.getElementById("callSkill").value;
+            const supVal = document.getElementById("callSup").value;
+            const typeVal = document.getElementById("callType").value;
+
+            if (!msisdnVal || !avayaVal) {
+                showBanner("Please enter both Dialed MSISDN and AVAYA ID.");
+                return;
+            }
+
+            const newRecord = {
+                date: dateVal,
+                msisdn: msisdnVal,
+                avaya: avayaVal,
+                csa: csaVal,
+                tl: tlVal,
+                skill: skillVal,
+                sup: supVal,
+                type: typeVal
+            };
+
+            callsData.push(newRecord);
+            rebuildMonthDropdown();
+            document.getElementById("monthFilter").value = dateVal.slice(0, 7);
+            userSelectedMonth = true;
+            renderDashboard();
+            closeLogModal();
+            showBanner(`Logged call for ${supVal} on ${dateVal}.`);
+
+            if (APPS_SCRIPT_POST_URL) {
+                try {
+                    await fetch(APPS_SCRIPT_POST_URL, {
+                        method: "POST",
+                        mode: "no-cors",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(newRecord)
+                    });
+                } catch (err) {
+                    console.warn("Apps Script POST skipped:", err);
+                }
+            }
+        }
+
+        window.onload = function () {
+            initCharts();
+            rebuildMonthDropdown();
+            renderDashboard();
+            syncFromGoogleSheet();
+            setInterval(syncFromGoogleSheet, 30000);
+        };
+    </script>
 </body>
 </html>
