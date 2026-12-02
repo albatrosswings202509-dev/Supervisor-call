@@ -408,13 +408,23 @@
         }
       }
 
+      // Excel / Google Sheets serial date number (e.g., 46327)
+      if (/^\d{5}$/.test(str)) {
+        const serial = parseInt(str, 10);
+        const utcDays = serial - 25569;
+        const dt = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(dt.getTime())) {
+          return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+        }
+      }
+
       // YYYY-MM-DD or YYYY/MM/DD
       const ymd = str.match(/^(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})/);
       if (ymd) {
         return `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
       }
 
-      // DD-MMM-YY or DD-MMM-YYYY (e.g., 1-Nov-26, 24-Nov-2026, 2 Dec 26)
+      // DD-MMM-YY or DD-MMM-YYYY (e.g., 1-Nov-26, 24-Nov-2026)
       const dmyMon = str.match(/^(\d{1,2})[-\/\.\s]+([A-Za-z]{3,9})[-\/\.\s,]+(\d{2,4})$/);
       if (dmyMon) {
         const day = dmyMon[1].padStart(2, "0");
@@ -554,7 +564,7 @@
       let sheetCalls = [];
       let jsonCalls = [];
 
-      // 1. Fetch Live Google Sheet "Call Details" CSV (Gets all 353+ rows directly from the sheet)
+      // 1. Fetch Live Google Sheet "Call Details" CSV
       try {
         const res = await fetch(`${SHEET_CSV_URL}&_=${Date.now()}`);
         if (res.ok) {
@@ -567,10 +577,8 @@
               const col1 = String(r[1] || "").trim();
               const col2 = String(r[2] || "").trim();
               const csa = String(r[3] || "").trim();
-              if (!dateStr && !col1 && !col2 && !csa) continue;
               if (!col1 && !col2 && !csa) continue;
 
-              // Sheet "Call Details" has [Date, AVAYA ID, Dialed MSISDN, Transferred By, Team Leader, Skill, Supervisor in Call, Call Type, Remarks]
               let avaya = col1;
               let msisdn = col2;
               if (col1.length >= 8 && col2.length <= 7) {
@@ -596,7 +604,7 @@
         console.warn("Direct Sheet CSV fetch skipped:", e);
       }
 
-      // 2. Also fetch Apps Script Web App or GitHub data.json (for Alignment roster & backup)
+      // 2. Fetch Apps Script Web App or GitHub data.json
       const jsonSourceUrl = (APPS_SCRIPT_URL && APPS_SCRIPT_URL.startsWith("http"))
         ? `${APPS_SCRIPT_URL}?t=${Date.now()}`
         : `./data.json?t=${Date.now()}`;
@@ -618,8 +626,8 @@
         console.warn("JSON/AppsScript fetch skipped:", e);
       }
 
-      // Pick the freshest/complete dataset (e.g., all 353 rows from live Sheet vs stale 19-row data.json)
-      if (sheetCalls.length >= jsonCalls.length && sheetCalls.length > 0) {
+      // Use whichever source has more call records (avoids stale 219-row data.json overriding 352-row live sheet)
+      if (sheetCalls.length > 0 && sheetCalls.length >= jsonCalls.length) {
         dashboardData.calls = sheetCalls;
       } else if (jsonCalls.length > 0) {
         dashboardData.calls = jsonCalls;
