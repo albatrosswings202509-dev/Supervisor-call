@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supervisor Call Analytics | Month-Wise Live Sync</title>
+    <title>Supervisor Call Analytics | Live Sync</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -24,182 +24,168 @@
         body { background-color: var(--bg-base); color: var(--text-main); display: flex; min-height: 100vh; overflow-x: hidden; }
 
         /* Sidebar */
-        aside { width: 250px; background: rgba(10, 14, 26, 0.95); border-right: 1px solid var(--border-glow); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; }
-        .brand { padding: 24px; font-size: 1.15rem; font-weight: 700; color: var(--cyan); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        aside { width: 260px; background: rgba(10, 14, 26, 0.95); border-right: 1px solid var(--border-glow); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; }
+        .brand { padding: 24px; font-size: 1.1rem; font-weight: 700; color: var(--cyan); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
         .nav-links { list-style: none; padding: 20px 15px; display: flex; flex-direction: column; gap: 8px; }
-        .nav-links li { padding: 12px 16px; border-radius: 10px; cursor: pointer; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 12px; transition: 0.2s; }
+        .nav-links li { padding: 12px 16px; border-radius: 10px; cursor: pointer; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 12px; transition: all 0.2s; }
         .nav-links li:hover, .nav-links li.active { background: linear-gradient(90deg, rgba(0, 242, 254, 0.15), transparent); color: var(--cyan); border-left: 3px solid var(--cyan); }
 
         /* Main Content */
-        main { margin-left: 250px; flex: 1; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
-        header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; background: var(--bg-card); padding: 18px 25px; border-radius: 16px; border: 1px solid var(--border-glow); backdrop-filter: blur(12px); }
-        .header-title h1 { font-size: 1.35rem; font-weight: 700; color: #fff; }
-        .header-title p { font-size: 0.82rem; color: var(--text-muted); margin-top: 3px; }
-        
-        .header-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-        .filter-box { display: flex; align-items: center; gap: 8px; background: #0f1626; border: 1px solid var(--cyan); padding: 6px 14px; border-radius: 10px; }
-        .filter-box label { font-size: 0.8rem; color: var(--cyan); font-weight: 600; }
-        .filter-box select { background: transparent; border: none; color: #fff; font-size: 0.88rem; font-weight: 600; outline: none; cursor: pointer; }
-        .filter-box select option { background: #121826; color: #fff; }
-
-        .btn-live { background: rgba(0, 242, 254, 0.12); border: 1px solid var(--cyan); color: var(--cyan); padding: 8px 16px; border-radius: 10px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: 0.2s; }
+        main { margin-left: 260px; flex: 1; padding: 30px; display: flex; flex-direction: column; gap: 25px; }
+        header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; background: var(--bg-card); padding: 18px 25px; border-radius: 16px; border: 1px solid var(--border-glow); backdrop-filter: blur(12px); }
+        .header-title h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
+        .header-title p { font-size: 0.85rem; color: var(--text-muted); }
+        .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .month-select { background: #0a0e1a; border: 1px solid var(--cyan); color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; outline: none; }
+        .btn-live { background: rgba(0, 242, 254, 0.1); border: 1px solid var(--cyan); color: var(--cyan); padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; }
         .btn-live:hover { background: var(--cyan); color: #000; }
 
-        /* KPI Cards */
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
-        .kpi-card { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 6px; position: relative; overflow: hidden; }
+        /* KPI Cards Grid */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .kpi-card { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
         .kpi-card::after { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--cyan); }
-        .kpi-title { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }
-        .kpi-value { font-size: 1.75rem; font-weight: 700; color: #fff; }
+        .kpi-title { font-size: 0.85rem; color: var(--text-muted); }
+        .kpi-value { font-size: 1.8rem; font-weight: 700; color: #fff; }
         .kpi-sub { font-size: 0.75rem; color: var(--success); }
 
-        /* Charts */
+        /* Charts Section */
         .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
-        .chart-box { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 16px; padding: 20px; }
-        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-        .chart-header h3 { font-size: 0.98rem; font-weight: 600; color: #fff; }
-        .canvas-container { position: relative; height: 260px; width: 100%; }
+        .chart-box { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 16px; padding: 22px; backdrop-filter: blur(10px); }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .chart-header h3 { font-size: 1rem; font-weight: 600; color: #fff; }
+        .canvas-container { position: relative; height: 280px; width: 100%; }
 
         /* Tables */
-        .tables-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
-        .table-wrapper { overflow-x: auto; max-height: 360px; }
-        .data-table { width: 100%; border-collapse: collapse; }
-        .data-table th, .data-table td { padding: 11px 12px; text-align: left; font-size: 0.82rem; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; }
-        .data-table th { color: var(--cyan); font-weight: 600; background: #101625; position: sticky; top: 0; z-index: 5; }
-        .data-table tr:hover { background: rgba(0, 242, 254, 0.04); }
-        
-        .badge { padding: 3px 9px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+        .tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .data-table th, .data-table td { padding: 12px 14px; text-align: left; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .data-table th { color: var(--text-muted); font-weight: 600; background: rgba(255,255,255,0.02); }
+        .data-table tr:hover { background: rgba(0, 242, 254, 0.03); }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
         .badge.inbound { background: rgba(16, 185, 129, 0.15); color: var(--success); }
         .badge.outbound { background: rgba(244, 63, 94, 0.15); color: var(--danger); }
-        .badge.skill { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; }
 
-        .search-input { background: #0f1626; border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; outline: none; width: 200px; }
-        .search-input:focus { border-color: var(--cyan); }
+        /* Modal Popup Styling */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+        .modal-content { background: #121826; border: 1px solid var(--cyan); padding: 30px; border-radius: 16px; width: 450px; display: flex; flex-direction: column; gap: 15px; }
+        .modal-content h3 { color: var(--cyan); margin-bottom: 5px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 0.8rem; color: var(--text-muted); }
+        .form-group input, .form-group select { background: #0a0e1a; border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; color: #fff; font-size: 0.9rem; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+        .btn-cancel { background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+        .btn-submit { background: var(--cyan); color: #000; border: none; padding: 8px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
 
         @media(max-width: 1024px) {
             .charts-grid, .tables-grid { grid-template-columns: 1fr; }
-            aside { width: 68px; }
+            aside { width: 70px; }
             aside .brand span, aside .nav-links span { display: none; }
-            main { margin-left: 68px; padding: 16px; }
+            main { margin-left: 70px; }
         }
     </style>
 </head>
 <body>
 
+    <!-- Sidebar -->
     <aside>
-        <div class="brand">⚡ <span>CyberCall AI</span></div>
+        <div class="brand">⚡ <span>CyberCall</span></div>
         <ul class="nav-links">
             <li class="active">📊 <span>Overview</span></li>
-            <li onclick="document.getElementById('callLogSection').scrollIntoView({behavior:'smooth'})">📞 <span>Call Details</span></li>
-            <li onclick="document.getElementById('supSection').scrollIntoView({behavior:'smooth'})">👑 <span>Supervisors</span></li>
+            <li onclick="alert('Switching to Call Log view')">📞 <span>Call Details</span></li>
+            <li onclick="alert('Switching to Supervisors view')">👑 <span>Supervisors</span></li>
         </ul>
     </aside>
 
+    <!-- Main Content -->
     <main>
         <header>
             <div class="header-title">
-                <h1>Supervisor Call Analytics</h1>
-                <p id="syncStatus">Fetching live data from "Call Details" sheet...</p>
+                <h1>Supervisor Call Analytics Dashboard</h1>
+                <p id="liveStatusText">Real-time Google Sheet Live Sync & Call Logging</p>
             </div>
-            <div class="header-controls">
-                <!-- Month Filter Dropdown -->
-                <div class="filter-box">
-                    <label for="monthFilter">📅 Month:</label>
-                    <select id="monthFilter" onchange="applyMonthFilter()">
-                        <option value="ALL">Loading Months...</option>
-                    </select>
-                </div>
-                <button class="btn-live" onclick="fetchCallDetails()">↻ Refresh</button>
-                <button class="btn-live" onclick="window.open('https://docs.google.com/spreadsheets/d/1DZ6jAnqnGYfrk8xGZWgT680oc3Vv0W54-Ph05IcfYI8/edit', '_blank')">↗ Sheet</button>
+            <div class="header-actions">
+                <select id="monthFilter" class="month-select" onchange="onMonthFilterChange()">
+                    <option value="CURRENT">Current Month</option>
+                </select>
+                <span style="font-size: 0.85rem; color: var(--success);">● Live Connected</span>
+                <button class="btn-live" onclick="openModal()">+ Log New Call</button>
             </div>
         </header>
 
         <!-- KPI Cards -->
         <div class="kpi-grid">
             <div class="kpi-card">
-                <span class="kpi-title">Total Supervisor Calls</span>
-                <span class="kpi-value" id="kpi-total">0</span>
-                <span class="kpi-sub" id="kpi-month-label">Selected Period</span>
+                <span class="kpi-title">Total Calls Logged</span>
+                <span class="kpi-value" id="kpi-total">13</span>
+                <span class="kpi-sub" id="kpi-month-sub">▲ Current Month</span>
             </div>
             <div class="kpi-card" style="--cyan: var(--violet)">
-                <span class="kpi-title">Inbound vs Outbound</span>
-                <span class="kpi-value" id="kpi-type">0 / 0</span>
-                <span class="kpi-sub" style="color: #c4b5fd" id="kpi-type-pct">0% Inbound</span>
+                <span class="kpi-title">Active Supervisors</span>
+                <span class="kpi-value" id="kpi-sups">11</span>
+                <span class="kpi-sub" style="color: var(--violet)">Team Leads Active</span>
             </div>
             <div class="kpi-card" style="--cyan: var(--blue)">
-                <span class="kpi-title">Mass vs Premium Skill</span>
-                <span class="kpi-value" id="kpi-skill">0 / 0</span>
-                <span class="kpi-sub" style="color: #93c5fd">Skill Breakdown</span>
-            </div>
-            <div class="kpi-card" style="--cyan: var(--success)">
-                <span class="kpi-title">Active Supervisors</span>
-                <span class="kpi-value" id="kpi-sups">0</span>
-                <span class="kpi-sub" id="kpi-top-sup">Top: -</span>
+                <span class="kpi-title">Total Roster Agents</span>
+                <span class="kpi-value">230</span>
+                <span class="kpi-sub" style="color: var(--blue)">CTG Site</span>
             </div>
         </div>
 
         <!-- Charts -->
         <div class="charts-grid">
             <div class="chart-box">
-                <div class="chart-header">
-                    <h3>Day-Wise Call Volume Trend</h3>
-                    <span style="font-size: 0.78rem; color: var(--cyan);" id="chartPeriodTag">Current Month</span>
-                </div>
-                <div class="canvas-container"><canvas id="dailyTrendChart"></canvas></div>
+                <div class="chart-header"><h3>Call Volume Trend</h3></div>
+                <div class="canvas-container"><canvas id="trendChart"></canvas></div>
             </div>
             <div class="chart-box">
-                <div class="chart-header">
-                    <h3>Supervisor Call Share</h3>
-                </div>
-                <div class="canvas-container"><canvas id="supShareChart"></canvas></div>
-            </div>
-        </div>
-
-        <!-- Tables -->
-        <div class="tables-grid">
-            <div class="chart-box" id="supSection">
-                <div class="chart-header">
-                    <h3>Supervisor Leaderboard</h3>
-                </div>
-                <div class="table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Supervisor Name</th>
-                                <th>Calls</th>
-                            </tr>
-                        </thead>
-                        <tbody id="supTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="chart-box" id="callLogSection">
-                <div class="chart-header">
-                    <h3>Call Details Log</h3>
-                    <input type="text" id="searchInput" class="search-input" placeholder="Search MSISDN, AVAYA, CSA..." onkeyup="renderFilteredTable()">
-                </div>
-                <div class="table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>MSISDN</th>
-                                <th>AVAYA</th>
-                                <th>Transferred By</th>
-                                <th>Team Leader</th>
-                                <th>Skill</th>
-                                <th>Supervisor</th>
-                                <th>Type</th>
-                            </tr>
-                        </thead>
-                        <tbody id="callTableBody"></tbody>
-                    </table>
-                </div>
+                <div class="chart-header"><h3>Supervisor Distribution</h3></div>
+                <div class="canvas-container"><canvas id="supPieChart"></canvas></div>
             </div>
         </div>
     </main>
+
+    <!-- Log Call Modal -->
+    <div class="modal" id="callModal">
+        <div class="modal-content">
+            <h3>Log New Supervisor Call</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Enter details to push directly to Google Sheet.</p>
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="callDate" value="2026-12-02">
+            </div>
+            <div class="form-group">
+                <label>Dialed MSISDN</label>
+                <input type="text" id="callMsisdn" placeholder="e.g. 1759018235">
+            </div>
+            <div class="form-group">
+                <label>AVAYA ID</label>
+                <input type="text" id="callAvaya" placeholder="e.g. 115582">
+            </div>
+            <div class="form-group">
+                <label>Transferred By (CSA Name)</label>
+                <input type="text" id="callCsa" placeholder="e.g. Afroja Nusrat Prome">
+            </div>
+            <div class="form-group">
+                <label>Supervisor in Call</label>
+                <select id="callSup">
+                    <option>Sattazit Gosh</option>
+                    <option>Sanjida Islam Tinny</option>
+                    <option>Mohammad Imam Hossain</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Call Type</label>
+                <select id="callType">
+                    <option>Inbound</option>
+                    <option>Outbound</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn-submit" onclick="submitCall()">Submit to Sheet</button>
+            </div>
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>
