@@ -44,8 +44,8 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto">
-        <!-- MONTH FILTER (Default: Current Month) -->
-        <div class="bg-slate-900 border border-cyan-500/40 rounded-lg px-2 py-1 text-xs flex items-center gap-1.5">
+        <!-- MONTH WISE FILTER (Default: Current Month) -->
+        <div class="bg-slate-900 border border-cyan-500/50 rounded-lg px-2.5 py-1 text-xs flex items-center gap-1.5">
           <span class="text-slate-400">Month:</span>
           <select id="activeMonthSelect" onchange="onMonthChange()" class="bg-transparent text-cyanGlow font-bold outline-none cursor-pointer">
             <option value="CURRENT" class="bg-slate-900">Current Month</option>
@@ -53,7 +53,7 @@
         </div>
         <div class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs flex items-center gap-2">
           <span class="text-slate-400">Date:</span>
-          <input type="date" id="activeDateSelect" onchange="renderAll()" class="bg-transparent text-cyanGlow font-bold outline-none cursor-pointer w-28 sm:w-auto" />
+          <input type="date" id="activeDateSelect" onchange="onActiveDateChange()" class="bg-transparent text-cyanGlow font-bold outline-none cursor-pointer w-28 sm:w-auto" />
         </div>
         <button onclick="syncData(true)" class="p-2 bg-slate-900 border border-slate-700 rounded-lg text-slate-300 hover:text-cyanGlow" title="Sync Now">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -288,6 +288,825 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script>
+    // Optional: Paste your deployed Google Apps Script Web App URL here for Two-Way POST/GET Sync
+    const APPS_SCRIPT_URL = "";
+
+    // Direct Google Sheet "Call Details" endpoint (No API Key needed)
+    const SHEET_ID = "1DZ6jAnqnGYfrk8xGZWgT680oc3Vv0W54-Ph05IcfYI8";
+    const SHEET_NAME = "Call Details";
+    const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+
+    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const DEFAULT_SUPERVISORS = [
+      "Sattazit Gosh",
+      "Sanjida Islam Tinny",
+      "Mohammad Imam Hossain",
+      "Fahad Hridoy",
+      "Faria Sharmin Etu",
+      "Mohammad Sabbir Hossain",
+      "Nusrat Jahan Tamanna",
+      "Md Zahidul Islam Siam",
+      "Md Ariful Islam Niloy",
+      "Shajjadul Rhythm"
+    ];
+
+    let dashboardData = {
+      supervisors: [...DEFAULT_SUPERVISORS],
+      calls: [],
+      alignment: []
+    };
+
+    let supervisorMode = "monthly";
+    let activeTrackerTab = "topAssoc";
+    let topDataPageSize = 15;
+    let topAssocPage = 1;
+    let repeatMsisdnPage = 1;
+    let callLogPageSize = 15;
+    let callLogPage = 1;
+
+    let tlChartInstance = null;
+    let trendChartInstance = null;
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (monthKey === "ALL") return "All Months";
+      const [y, m] = monthKey.split("-");
+      const idx = parseInt(m, 10) - 1;
+      return `${MONTH_NAMES[idx] || m} ${y}`;
+    }
+
+    function normalizeDate(rawVal, formattedVal) {
+      if (typeof rawVal === "string" && rawVal.startsWith("Date(")) {
+        const nums = rawVal.match(/\d+/g).map(Number);
+        if (nums.length >= 3) {
+          const y = nums[0];
+          const m = nums[1] + 1;
+          const d = nums[2];
+          return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        }
+      }
+
+      const str = String(formattedVal || rawVal || "").trim();
+      if (!str) return "";
+
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.slice(0, 10);
+      }
+
+      const dmyMatch = str.match(/^(\d{1,2})[-\/\s]([A-Za-z]{3,9})[-\/\s](\d{2,4})$/);
+      if (dmyMatch) {
+        const day = dmyMatch[1].padStart(2, "0");
+        const monStr = dmyMatch[2].slice(0, 3).toLowerCase();
+        const monIdx = MONTH_NAMES.findIndex(m => m.toLowerCase() === monStr);
+        let year = dmyMatch[3];
+        if (year.length === 2) year = "20" + year;
+        if (monIdx !== -1) {
+          return `${year}-${String(monIdx + 1).padStart(2, "0")}-${day}`;
+        }
+      }
+
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        let y = parsed.getFullYear();
+        if (y < 2010) y += 100;
+        const m = String(parsed.getMonth() + 1).padStart(2, "0");
+        const d = String(parsed.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      return "";
+    }
+
+    function initControls() {
+      const today = getTodayISO();
+      const activeDateEl = document.getElementById("activeDateSelect");
+      if (activeDateEl && !activeDateEl.value) activeDateEl.value = today;
+
+      const inputDateEl = document.getElementById("inputDate");
+      if (inputDateEl && !inputDateEl.value) inputDateEl.value = today;
+
+      populateMonthDropdown();
+    }
+
+    function populateMonthDropdown() {
+      const select = document.getElementById("activeMonthSelect");
+      if (!select) return;
+
+      const currentMonth = getCurrentMonthKey();
+      const prevVal = select.value;
+
+      const monthSet = new Set();
+      monthSet.add(currentMonth);
+
+      dashboardData.calls.forEach(c => {
+        if (c.date && c.date.length >= 7) {
+          monthSet.add(c.date.slice(0, 7));
+        }
+      });
+
+      const sortedMonths = Array.from(monthSet).sort().reverse();
+      let options = "";
+      sortedMonths.forEach(mKey => {
+        const countInMonth = dashboardData.calls.filter(c => c.date && c.date.startsWith(mKey)).length;
+        const currentTag = mKey === currentMonth ? " (Current)" : "";
+        options += `<option value="${mKey}" class="bg-slate-900">${formatMonthLabel(mKey)}${currentTag} [${countInMonth}]</option>`;
+      });
+      options += `<option value="ALL" class="bg-slate-900">All Months [${dashboardData.calls.length}]</option>`;
+
+      select.innerHTML = options;
+
+      if (prevVal && prevVal !== "CURRENT" && (monthSet.has(prevVal) || prevVal === "ALL")) {
+        select.value = prevVal;
+      } else {
+        select.value = currentMonth;
+      }
+    }
+
+    function onMonthChange() {
+      const select = document.getElementById("activeMonthSelect");
+      const selectedMonth = select ? select.value : getCurrentMonthKey();
+      const activeDateEl = document.getElementById("activeDateSelect");
+
+      if (activeDateEl && selectedMonth !== "ALL") {
+        const currentMonth = getCurrentMonthKey();
+        if (selectedMonth === currentMonth) {
+          activeDateEl.value = getTodayISO();
+        } else if (!activeDateEl.value.startsWith(selectedMonth)) {
+          const monthDates = dashboardData.calls
+            .filter(c => c.date && c.date.startsWith(selectedMonth))
+            .map(c => c.date)
+            .sort()
+            .reverse();
+          activeDateEl.value = monthDates[0] || `${selectedMonth}-01`;
+        }
+      }
+
+      topAssocPage = 1;
+      repeatMsisdnPage = 1;
+      callLogPage = 1;
+      renderAll();
+    }
+
+    function onActiveDateChange() {
+      const activeDateEl = document.getElementById("activeDateSelect");
+      const monthSelect = document.getElementById("activeMonthSelect");
+      if (activeDateEl && activeDateEl.value && monthSelect && monthSelect.value !== "ALL") {
+        const dateMonth = activeDateEl.value.slice(0, 7);
+        const hasOption = Array.from(monthSelect.options).some(opt => opt.value === dateMonth);
+        if (hasOption && monthSelect.value !== dateMonth) {
+          monthSelect.value = dateMonth;
+        }
+      }
+      renderAll();
+    }
+
+    async function syncData(manual = false) {
+      const syncText = document.getElementById("lastSyncText");
+      const syncDot = document.getElementById("syncIndicator");
+      if (syncText) syncText.innerText = "Syncing...";
+
+      let loaded = false;
+
+      // 1. Try Apps Script Web App if configured
+      if (APPS_SCRIPT_URL && APPS_SCRIPT_URL.startsWith("http")) {
+        try {
+          const res = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`);
+          const json = await res.json();
+          if (json && Array.isArray(json.calls)) {
+            dashboardData.calls = json.calls.map(c => ({
+              ...c,
+              date: normalizeDate(c.date, c.date)
+            })).filter(c => c.date && c.msisdn);
+            if (Array.isArray(json.alignment)) dashboardData.alignment = json.alignment;
+            if (Array.isArray(json.supervisors) && json.supervisors.length) dashboardData.supervisors = json.supervisors;
+            loaded = true;
+          }
+        } catch (e) {
+          console.warn("Apps Script fetch skipped:", e);
+        }
+      }
+
+      // 2. Try Direct Google Sheet "Call Details" GViz feed
+      if (!loaded) {
+        try {
+          const res = await fetch(`${GVIZ_URL}&_=${Date.now()}`);
+          const text = await res.text();
+          const start = text.indexOf("{");
+          const end = text.lastIndexOf("}");
+          if (start !== -1 && end !== -1) {
+            const parsed = JSON.parse(text.substring(start, end + 1));
+            const rows = (parsed.table && parsed.table.rows) || [];
+            const calls = [];
+
+            rows.forEach(r => {
+              const c = r.c || [];
+              const dateStr = normalizeDate(c[0] ? c[0].v : "", c[0] ? c[0].f : "");
+              const col1 = c[1] ? String(c[1].f || c[1].v || "").trim() : "";
+              const col2 = c[2] ? String(c[2].f || c[2].v || "").trim() : "";
+              if (!dateStr || (!col1 && !col2)) return;
+
+              let msisdn = col1;
+              let avaya = col2;
+              if (col1.length <= 7 && col2.length >= 9) {
+                avaya = col1;
+                msisdn = col2;
+              }
+
+              calls.push({
+                date: dateStr,
+                msisdn: msisdn,
+                avaya: avaya,
+                csaName: c[3] ? String(c[3].v || "").trim() : "",
+                teamLeader: c[4] ? String(c[4].v || "").trim() : "",
+                skill: c[5] ? String(c[5].v || "").trim() : "Mass",
+                supervisorInCall: c[6] ? String(c[6].v || "").trim() : "",
+                callType: c[7] ? String(c[7].v || "").trim() : "Inbound",
+                remarks: c[8] ? String(c[8].v || "").trim() : ""
+              });
+            });
+
+            if (calls.length > 0) {
+              dashboardData.calls = calls;
+              loaded = true;
+            }
+          }
+        } catch (e) {
+          console.warn("Direct Sheet fetch failed:", e);
+        }
+      }
+
+      // 3. Load from GitHub data.json (auto-synced by Apps.txt)
+      if (!loaded) {
+        try {
+          const res = await fetch(`./data.json?t=${Date.now()}`);
+          const json = await res.json();
+          if (json && Array.isArray(json.calls)) {
+            dashboardData.calls = json.calls.map(c => ({
+              ...c,
+              date: normalizeDate(c.date, c.date)
+            })).filter(c => c.date && c.msisdn);
+            if (Array.isArray(json.alignment)) dashboardData.alignment = json.alignment;
+            if (Array.isArray(json.supervisors) && json.supervisors.length) dashboardData.supervisors = json.supervisors;
+            loaded = true;
+          }
+        } catch (e) {
+          console.warn("data.json fetch failed:", e);
+        }
+      }
+
+      populateMonthDropdown();
+      populateTableFilterDropdowns();
+      renderAll();
+
+      if (syncText && syncDot) {
+        if (loaded) {
+          syncDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+          syncText.innerText = `Instant Sync Active • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+        } else {
+          syncDot.className = "w-2 h-2 rounded-full bg-amber-400";
+          syncText.innerText = "Check Sheet Sharing / data.json";
+        }
+      }
+    }
+
+    // Strictly filter calls by selected month (Default = Current Month)
+    function getMonthCalls() {
+      const select = document.getElementById("activeMonthSelect");
+      const selectedMonth = select ? select.value : getCurrentMonthKey();
+
+      if (selectedMonth === "ALL") {
+        return dashboardData.calls;
+      }
+      return dashboardData.calls.filter(c => c.date && c.date.startsWith(selectedMonth));
+    }
+
+    function populateTableFilterDropdowns() {
+      const supSelect = document.getElementById("filterSupervisor");
+      const tlSelect = document.getElementById("filterTL");
+      const skillSelect = document.getElementById("filterSkill");
+      if (!supSelect || !tlSelect || !skillSelect) return;
+
+      const prevSup = supSelect.value;
+      const prevTl = tlSelect.value;
+      const prevSkill = skillSelect.value;
+
+      const sups = new Set(dashboardData.supervisors);
+      const tls = new Set();
+      const skills = new Set(["Mass", "Premium", "Retailer-456", "158", "Live Chat", "Outbound"]);
+
+      dashboardData.calls.forEach(c => {
+        if (c.supervisorInCall) sups.add(c.supervisorInCall);
+        if (c.teamLeader) tls.add(c.teamLeader);
+        if (c.skill) skills.add(c.skill);
+      });
+
+      supSelect.innerHTML = `<option value="ALL">All</option>` + Array.from(sups).sort().map(s => `<option value="${s}">${s}</option>`).join("");
+      tlSelect.innerHTML = `<option value="ALL">All</option>` + Array.from(tls).sort().map(t => `<option value="${t}">${t}</option>`).join("");
+      skillSelect.innerHTML = `<option value="ALL">All</option>` + Array.from(skills).sort().map(sk => `<option value="${sk}">${sk}</option>`).join("");
+
+      if (prevSup) supSelect.value = prevSup;
+      if (prevTl) tlSelect.value = prevTl;
+      if (prevSkill) skillSelect.value = prevSkill;
+    }
+
+    function renderAll() {
+      const monthCalls = getMonthCalls();
+      const selectedMonth = document.getElementById("activeMonthSelect")?.value || getCurrentMonthKey();
+      const selectedDate = document.getElementById("activeDateSelect")?.value || getTodayISO();
+
+      renderKPIs(monthCalls, selectedMonth, selectedDate);
+      renderSupervisorLeaderboard(monthCalls, selectedDate);
+      renderTeamLeaderChart(monthCalls);
+      renderDailyTrendChart(monthCalls, selectedMonth);
+      renderTopTransferTables(monthCalls);
+      renderCallLogTable(monthCalls);
+    }
+
+    function renderKPIs(monthCalls, selectedMonth, selectedDate) {
+      const mtdTotal = monthCalls.length;
+      const dayTotal = dashboardData.calls.filter(c => c.date === selectedDate).length;
+
+      document.getElementById("kpiMtdCalls").innerText = mtdTotal;
+      document.getElementById("kpiMtdBadge").innerText = selectedMonth === "ALL" ? "ALL MONTHS" : formatMonthLabel(selectedMonth).toUpperCase();
+      document.getElementById("kpiTodayCalls").innerText = `${dayTotal} Calls`;
+
+      const inbound = monthCalls.filter(c => (c.callType || "").toLowerCase() === "inbound").length;
+      const outbound = monthCalls.filter(c => (c.callType || "").toLowerCase() === "outbound").length;
+      const inPct = mtdTotal > 0 ? Math.round((inbound / mtdTotal) * 100) : 0;
+      const outPct = mtdTotal > 0 ? 100 - inPct : 0;
+
+      document.getElementById("kpiInboundPct").innerText = `${inPct}%`;
+      document.getElementById("kpiOutboundPct").innerText = `${outPct}%`;
+      document.getElementById("kpiInboundBar").style.width = `${inPct}%`;
+      document.getElementById("kpiOutboundBar").style.width = `${outPct}%`;
+      document.getElementById("kpiInboundCount").innerText = inbound;
+      document.getElementById("kpiOutboundCount").innerText = outbound;
+
+      const skillCounts = {};
+      monthCalls.forEach(c => {
+        const sk = c.skill || "Other";
+        skillCounts[sk] = (skillCounts[sk] || 0) + 1;
+      });
+
+      const skillContainer = document.getElementById("kpiSkillBreakdown");
+      const skillEntries = Object.entries(skillCounts).sort((a, b) => b[1] - a[1]);
+      if (skillEntries.length === 0) {
+        skillContainer.innerHTML = `<div class="col-span-2 text-slate-500 text-center py-2">No calls in ${formatMonthLabel(selectedMonth)}</div>`;
+      } else {
+        skillContainer.innerHTML = skillEntries.map(([sk, cnt]) => `
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1.5 flex justify-between items-center">
+            <span class="text-slate-300 truncate">${sk}</span>
+            <span class="font-bold text-cyanGlow">${cnt}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    function setSupervisorMode(mode) {
+      supervisorMode = mode;
+      const mBtn = document.getElementById("supToggleMonthly");
+      const dBtn = document.getElementById("supToggleDaily");
+      if (mode === "monthly") {
+        mBtn.className = "px-2.5 py-1 rounded bg-cyanGlow text-obsidian font-bold";
+        dBtn.className = "px-2.5 py-1 rounded text-slate-400";
+      } else {
+        dBtn.className = "px-2.5 py-1 rounded bg-cyanGlow text-obsidian font-bold";
+        mBtn.className = "px-2.5 py-1 rounded text-slate-400";
+      }
+      renderAll();
+    }
+
+    function renderSupervisorLeaderboard(monthCalls, selectedDate) {
+      const sourceCalls = supervisorMode === "daily"
+        ? dashboardData.calls.filter(c => c.date === selectedDate)
+        : monthCalls;
+
+      const stats = {};
+      dashboardData.supervisors.forEach(sup => {
+        stats[sup] = { total: 0, inbound: 0, outbound: 0 };
+      });
+
+      sourceCalls.forEach(c => {
+        const sup = c.supervisorInCall || "Unassigned";
+        if (!stats[sup]) stats[sup] = { total: 0, inbound: 0, outbound: 0 };
+        stats[sup].total += 1;
+        if ((c.callType || "").toLowerCase() === "outbound") stats[sup].outbound += 1;
+        else stats[sup].inbound += 1;
+      });
+
+      const sorted = Object.entries(stats).sort((a, b) => b[1].total - a[1].total);
+      const container = document.getElementById("supervisorLeaderboardList");
+
+      container.innerHTML = sorted.map(([name, st], idx) => `
+        <div class="bg-slate-900/80 border ${st.total > 0 ? "border-cyan-500/30" : "border-slate-800"} rounded-xl p-3 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1 mb-1.5">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${idx < 3 && st.total > 0 ? "bg-cyanGlow/20 text-cyanGlow" : "bg-slate-800 text-slate-400"}">#${idx + 1}</span>
+            <span class="text-base font-extrabold ${st.total > 0 ? "text-white" : "text-slate-500"}">${st.total}</span>
+          </div>
+          <p class="text-xs font-semibold text-slate-200 truncate" title="${name}">${name}</p>
+          <div class="mt-2 pt-1.5 border-t border-slate-800/80 flex justify-between text-[10px]">
+            <span class="text-cyanGlow">In: <strong>${st.inbound}</strong></span>
+            <span class="text-neonViolet">Out: <strong>${st.outbound}</strong></span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderTeamLeaderChart(monthCalls) {
+      const tlMap = {};
+      monthCalls.forEach(c => {
+        const tl = c.teamLeader || "Unknown";
+        tlMap[tl] = (tlMap[tl] || 0) + 1;
+      });
+
+      const sorted = Object.entries(tlMap).sort((a, b) => b[1] - a[1]);
+      const labels = sorted.length ? sorted.map(x => x[0]) : ["No Data"];
+      const values = sorted.length ? sorted.map(x => x[1]) : [0];
+
+      const ctx = document.getElementById("tlImpactChart").getContext("2d");
+      if (tlChartInstance) tlChartInstance.destroy();
+
+      tlChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Transfers",
+            data: values,
+            backgroundColor: "rgba(139, 92, 246, 0.75)",
+            borderColor: "#8b5cf6",
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#94a3b8", stepSize: 1 }, grid: { color: "rgba(148,163,184,0.1)" } }
+          }
+        }
+      });
+    }
+
+    function renderDailyTrendChart(monthCalls, selectedMonth) {
+      const targetMonth = selectedMonth === "ALL" ? getCurrentMonthKey() : selectedMonth;
+      const [yr, mo] = targetMonth.split("-").map(Number);
+      const daysInMonth = new Date(yr, mo, 0).getDate();
+
+      document.getElementById("trendMonthLabel").innerText = `${formatMonthLabel(targetMonth)} (${daysInMonth} Days)`;
+
+      const labels = [];
+      const inboundSeries = [];
+      const outboundSeries = [];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateKey = `${yr}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        labels.push(`${MONTH_NAMES[mo - 1]} ${d}`);
+        const dayCalls = monthCalls.filter(c => c.date === dateKey);
+        inboundSeries.push(dayCalls.filter(c => (c.callType || "").toLowerCase() !== "outbound").length);
+        outboundSeries.push(dayCalls.filter(c => (c.callType || "").toLowerCase() === "outbound").length);
+      }
+
+      const ctx = document.getElementById("dailyTrendChart").getContext("2d");
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      trendChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Inbound", data: inboundSeries, backgroundColor: "#00f2fe", borderRadius: 4 },
+            { label: "Outbound", data: outboundSeries, backgroundColor: "#8b5cf6", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: "#94a3b8", stepSize: 1 }, grid: { color: "rgba(148,163,184,0.1)" } }
+          },
+          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } }
+        }
+      });
+    }
+
+    function switchTrackerTab(tab) {
+      activeTrackerTab = tab;
+      const btnAssoc = document.getElementById("tabBtnTopAssoc");
+      const btnMsisdn = document.getElementById("tabBtnRepeatMsisdn");
+      const panelAssoc = document.getElementById("tabPanelTopAssoc");
+      const panelMsisdn = document.getElementById("tabPanelRepeatMsisdn");
+
+      if (tab === "topAssoc") {
+        btnAssoc.className = "tab-active px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition whitespace-nowrap";
+        btnMsisdn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 border border-slate-700 hover:border-cyanGlow transition whitespace-nowrap";
+        panelAssoc.classList.remove("hidden");
+        panelMsisdn.classList.add("hidden");
+      } else {
+        btnMsisdn.className = "tab-active px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition whitespace-nowrap";
+        btnAssoc.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 border border-slate-700 hover:border-cyanGlow transition whitespace-nowrap";
+        panelMsisdn.classList.remove("hidden");
+        panelAssoc.classList.add("hidden");
+      }
+    }
+
+    function changeTopDataPageSize() {
+      topDataPageSize = parseInt(document.getElementById("topDataPageSize").value, 10) || 15;
+      topAssocPage = 1;
+      repeatMsisdnPage = 1;
+      renderTopTransferTables(getMonthCalls());
+    }
+
+    function changeTopAssocPage(delta) {
+      topAssocPage += delta;
+      renderTopTransferTables(getMonthCalls());
+    }
+
+    function changeRepeatMsisdnPage(delta) {
+      repeatMsisdnPage += delta;
+      renderTopTransferTables(getMonthCalls());
+    }
+
+    function renderTopTransferTables(monthCalls) {
+      const assocMap = {};
+      monthCalls.forEach(c => {
+        const key = c.avaya || c.csaName;
+        if (!assocMap[key]) {
+          assocMap[key] = { avaya: c.avaya, name: c.csaName, tl: c.teamLeader, skill: c.skill, count: 0 };
+        }
+        assocMap[key].count += 1;
+      });
+
+      const assocList = Object.values(assocMap).sort((a, b) => b.count - a.count);
+      const assocTotalPages = Math.max(1, Math.ceil(assocList.length / topDataPageSize));
+      if (topAssocPage > assocTotalPages) topAssocPage = assocTotalPages;
+      if (topAssocPage < 1) topAssocPage = 1;
+
+      const aStart = (topAssocPage - 1) * topDataPageSize;
+      const aSlice = assocList.slice(aStart, aStart + topDataPageSize);
+
+      document.getElementById("topAssociatesBody").innerHTML = aSlice.length
+        ? aSlice.map((item, i) => `
+            <tr class="hover:bg-slate-800/40">
+              <td class="p-3 font-bold text-cyanGlow">#${aStart + i + 1}</td>
+              <td class="p-3 font-mono">${item.avaya || "-"}</td>
+              <td class="p-3 font-semibold text-white">${item.name || "-"}</td>
+              <td class="p-3 text-slate-300">${item.tl || "-"}</td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded bg-neonViolet/20 text-neonViolet font-semibold">${item.skill || "-"}</span></td>
+              <td class="p-3 font-extrabold text-cyanGlow">${item.count}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" class="p-4 text-slate-500">No transfers recorded for selected month</td></tr>`;
+
+      document.getElementById("topAssocPageInfo").innerText = assocList.length
+        ? `Showing ${aStart + 1}-${Math.min(aStart + topDataPageSize, assocList.length)} of ${assocList.length}`
+        : "Showing 0-0 of 0";
+      document.getElementById("topAssocPageIndicator").innerText = `Page ${topAssocPage} of ${assocTotalPages}`;
+      document.getElementById("topAssocPrevBtn").disabled = topAssocPage <= 1;
+      document.getElementById("topAssocNextBtn").disabled = topAssocPage >= assocTotalPages;
+
+      const msisdnMap = {};
+      monthCalls.forEach(c => {
+        if (!c.msisdn) return;
+        if (!msisdnMap[c.msisdn]) {
+          msisdnMap[c.msisdn] = { msisdn: c.msisdn, count: 0, lastDate: c.date, lastSup: c.supervisorInCall };
+        }
+        msisdnMap[c.msisdn].count += 1;
+        if (c.date >= msisdnMap[c.msisdn].lastDate) {
+          msisdnMap[c.msisdn].lastDate = c.date;
+          msisdnMap[c.msisdn].lastSup = c.supervisorInCall;
+        }
+      });
+
+      const msisdnList = Object.values(msisdnMap).sort((a, b) => b.count - a.count);
+      const mTotalPages = Math.max(1, Math.ceil(msisdnList.length / topDataPageSize));
+      if (repeatMsisdnPage > mTotalPages) repeatMsisdnPage = mTotalPages;
+      if (repeatMsisdnPage < 1) repeatMsisdnPage = 1;
+
+      const mStart = (repeatMsisdnPage - 1) * topDataPageSize;
+      const mSlice = msisdnList.slice(mStart, mStart + topDataPageSize);
+
+      document.getElementById("repeatMsisdnBody").innerHTML = mSlice.length
+        ? mSlice.map((item, i) => `
+            <tr class="hover:bg-slate-800/40">
+              <td class="p-3 font-bold text-cyanGlow">#${mStart + i + 1}</td>
+              <td class="p-3 font-mono font-bold text-white">${item.msisdn}</td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded ${item.count > 1 ? "bg-rose-500/20 text-rose-400 font-bold" : "bg-slate-800 text-slate-300"}">${item.count}</span></td>
+              <td class="p-3 text-slate-300">${item.lastDate}</td>
+              <td class="p-3 text-slate-300">${item.lastSup || "-"}</td>
+              <td class="p-3"><button onclick="openMsisdnModal('${item.msisdn}')" class="px-2.5 py-1 rounded bg-cyanGlow/15 text-cyanGlow border border-cyanGlow/30 hover:bg-cyanGlow hover:text-obsidian font-bold">History</button></td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" class="p-4 text-slate-500">No MSISDN records for selected month</td></tr>`;
+
+      document.getElementById("repeatMsisdnPageInfo").innerText = msisdnList.length
+        ? `Showing ${mStart + 1}-${Math.min(mStart + topDataPageSize, msisdnList.length)} of ${msisdnList.length}`
+        : "Showing 0-0 of 0";
+      document.getElementById("repeatMsisdnPageIndicator").innerText = `Page ${repeatMsisdnPage} of ${mTotalPages}`;
+      document.getElementById("repeatMsisdnPrevBtn").disabled = repeatMsisdnPage <= 1;
+      document.getElementById("repeatMsisdnNextBtn").disabled = repeatMsisdnPage >= mTotalPages;
+    }
+
+    function onFilterInput() {
+      callLogPage = 1;
+      renderCallLogTable(getMonthCalls());
+    }
+
+    function changeCallLogPageSize() {
+      callLogPageSize = parseInt(document.getElementById("callLogPageSize").value, 10) || 15;
+      callLogPage = 1;
+      renderCallLogTable(getMonthCalls());
+    }
+
+    function changeCallLogPage(delta) {
+      callLogPage += delta;
+      renderCallLogTable(getMonthCalls());
+    }
+
+    function resetCallFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("filterExactDate").value = "";
+      document.getElementById("filterStartDate").value = "";
+      document.getElementById("filterEndDate").value = "";
+      document.getElementById("filterSupervisor").value = "ALL";
+      document.getElementById("filterTL").value = "ALL";
+      document.getElementById("filterSkill").value = "ALL";
+      document.getElementById("filterCallType").value = "ALL";
+      callLogPage = 1;
+      renderCallLogTable(getMonthCalls());
+    }
+
+    function renderCallLogTable(monthCalls) {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const exactD = document.getElementById("filterExactDate").value;
+      const startD = document.getElementById("filterStartDate").value;
+      const endD = document.getElementById("filterEndDate").value;
+      const supF = document.getElementById("filterSupervisor").value;
+      const tlF = document.getElementById("filterTL").value;
+      const skillF = document.getElementById("filterSkill").value;
+      const typeF = document.getElementById("filterCallType").value;
+
+      const filtered = monthCalls.filter(c => {
+        if (exactD && c.date !== exactD) return false;
+        if (startD && c.date < startD) return false;
+        if (endD && c.date > endD) return false;
+        if (supF !== "ALL" && c.supervisorInCall !== supF) return false;
+        if (tlF !== "ALL" && c.teamLeader !== tlF) return false;
+        if (skillF !== "ALL" && c.skill !== skillF) return false;
+        if (typeF !== "ALL" && (c.callType || "").toLowerCase() !== typeF.toLowerCase()) return false;
+        if (q) {
+          const hay = `${c.msisdn} ${c.avaya} ${c.csaName} ${c.teamLeader} ${c.supervisorInCall} ${c.remarks}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).slice().reverse();
+
+      document.getElementById("filteredCallCountBadge").innerText = `${filtered.length} Records`;
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / callLogPageSize));
+      if (callLogPage > totalPages) callLogPage = totalPages;
+      if (callLogPage < 1) callLogPage = 1;
+
+      const start = (callLogPage - 1) * callLogPageSize;
+      const slice = filtered.slice(start, start + callLogPageSize);
+
+      document.getElementById("callLogTableBody").innerHTML = slice.length
+        ? slice.map((c, idx) => `
+            <tr class="hover:bg-slate-800/40">
+              <td class="p-3 text-slate-400">${start + idx + 1}</td>
+              <td class="p-3 whitespace-nowrap">${c.date}</td>
+              <td class="p-3 font-mono font-bold text-cyanGlow cursor-pointer hover:underline" onclick="openMsisdnModal('${c.msisdn}')">${c.msisdn}</td>
+              <td class="p-3 font-mono">${c.avaya}</td>
+              <td class="p-3 font-semibold text-white whitespace-nowrap">${c.csaName}</td>
+              <td class="p-3 text-slate-300 whitespace-nowrap">${c.teamLeader}</td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200">${c.skill}</span></td>
+              <td class="p-3 text-slate-200 whitespace-nowrap">${c.supervisorInCall}</td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded font-bold ${(c.callType || "").toLowerCase() === "outbound" ? "bg-neonViolet/20 text-neonViolet" : "bg-cyanGlow/20 text-cyanGlow"}">${c.callType}</span></td>
+              <td class="p-3 text-slate-400">${c.remarks || "-"}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="10" class="p-5 text-slate-500">No call records found for selected month/filter</td></tr>`;
+
+      document.getElementById("callLogPageInfo").innerText = filtered.length
+        ? `Showing ${start + 1}-${Math.min(start + callLogPageSize, filtered.length)} of ${filtered.length}`
+        : "Showing 0-0 of 0";
+      document.getElementById("callLogPageIndicator").innerText = `Page ${callLogPage} of ${totalPages}`;
+      document.getElementById("callLogPrevBtn").disabled = callLogPage <= 1;
+      document.getElementById("callLogNextBtn").disabled = callLogPage >= totalPages;
+    }
+
+    function openAddCallModal() {
+      document.getElementById("inputDate").value = document.getElementById("activeDateSelect").value || getTodayISO();
+      document.getElementById("submitStatusMsg").classList.add("hidden");
+      document.getElementById("addCallModal").classList.remove("hidden");
+    }
+
+    function closeAddCallModal() {
+      document.getElementById("addCallModal").classList.add("hidden");
+    }
+
+    function autoFillAgentByAvaya(avayaVal) {
+      const clean = String(avayaVal || "").trim();
+      if (!clean) return;
+      const agent = dashboardData.alignment.find(a => String(a.avaya).trim() === clean);
+      if (agent) {
+        if (agent.name) document.getElementById("inputCsaName").value = agent.name;
+        if (agent.supervisor) document.getElementById("inputTeamLeader").value = agent.supervisor;
+        if (agent.lob) document.getElementById("inputSkill").value = agent.lob;
+      }
+    }
+
+    async function submitNewCall(e) {
+      e.preventDefault();
+      const statusEl = document.getElementById("submitStatusMsg");
+      const btn = document.getElementById("submitCallBtn");
+
+      const payload = {
+        date: document.getElementById("inputDate").value,
+        msisdn: document.getElementById("inputMsisdn").value.trim(),
+        avaya: document.getElementById("inputAvaya").value.trim(),
+        csaName: document.getElementById("inputCsaName").value.trim(),
+        teamLeader: document.getElementById("inputTeamLeader").value.trim(),
+        skill: document.getElementById("inputSkill").value,
+        supervisorInCall: document.getElementById("inputSupervisorInCall").value,
+        callType: document.getElementById("inputCallType").value,
+        remarks: document.getElementById("inputRemarks").value.trim()
+      };
+
+      btn.disabled = true;
+      btn.innerText = "Saving...";
+
+      dashboardData.calls.push(payload);
+      populateMonthDropdown();
+      renderAll();
+
+      if (APPS_SCRIPT_URL && APPS_SCRIPT_URL.startsWith("http")) {
+        try {
+          await fetch(APPS_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "addCall", payload })
+          });
+          statusEl.className = "text-xs font-bold p-2 rounded text-center mt-2 bg-emerald-500/20 text-emerald-400";
+          statusEl.innerText = "Saved & Synced with Google Sheet!";
+          statusEl.classList.remove("hidden");
+          setTimeout(() => { closeAddCallModal(); syncData(true); }, 1000);
+        } catch (err) {
+          statusEl.className = "text-xs font-bold p-2 rounded text-center mt-2 bg-rose-500/20 text-rose-400";
+          statusEl.innerText = "Sync error: " + err;
+          statusEl.classList.remove("hidden");
+        }
+      } else {
+        statusEl.className = "text-xs font-bold p-2 rounded text-center mt-2 bg-cyanGlow/20 text-cyanGlow";
+        statusEl.innerText = "Added to view! (Add APPS_SCRIPT_URL to write directly to Sheet)";
+        statusEl.classList.remove("hidden");
+        setTimeout(closeAddCallModal, 1100);
+      }
+
+      btn.disabled = false;
+      btn.innerText = "Save Call";
+    }
+
+    function openMsisdnModal(msisdn) {
+      document.getElementById("modalMsisdnTitle").innerText = msisdn;
+      const history = dashboardData.calls.filter(c => c.msisdn === msisdn).slice().reverse();
+      document.getElementById("msisdnHistoryList").innerHTML = history.length
+        ? history.map(h => `
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 flex flex-wrap justify-between gap-2">
+              <div><span class="text-cyanGlow font-bold">${h.date}</span> • <span class="text-white font-semibold">${h.csaName}</span> (${h.avaya})</div>
+              <div>Sup: <strong class="text-neonViolet">${h.supervisorInCall}</strong> • ${h.callType}</div>
+            </div>
+          `).join("")
+        : `<p class="text-slate-400">No history found.</p>`;
+      document.getElementById("msisdnModal").classList.remove("hidden");
+    }
+
+    function closeMsisdnModal() {
+      document.getElementById("msisdnModal").classList.add("hidden");
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+    }
+
+    initControls();
+    syncData();
+    setInterval(() => syncData(false), 15000);
+  </script>
 </body>
 </html>
