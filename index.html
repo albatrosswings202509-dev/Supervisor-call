@@ -108,7 +108,7 @@
       <div id="supervisorLeaderboardList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
     </section>
 
-    <!-- 2B. TEAM WISE TRANSFER -->
+    <!-- 2B. TEAM WISE TRANSFER (ORIGINAL HORIZONTAL GRADIENT BAR CHART) -->
     <section class="cyber-card rounded-2xl p-5">
       <div class="mb-4">
         <h3 class="font-bold text-white text-sm sm:text-base"><span class="w-2 h-4 bg-neonViolet inline-block mr-1"></span> Team Wise Transfer</h3>
@@ -117,7 +117,7 @@
       <div class="h-72 relative"><canvas id="tlImpactChart"></canvas></div>
     </section>
 
-    <!-- 2C. CALL TREND (SEPARATE FULL-WIDTH 30 DAYS BAR CHART) -->
+    <!-- 2C. CALL TREND (ORIGINAL 30 DAYS GROUPED BAR VIEW: INBOUND VS OUTBOUND) -->
     <section class="cyber-card rounded-2xl p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
@@ -292,10 +292,10 @@
     // Optional: Paste your deployed Google Apps Script Web App URL here for Two-Way POST/GET Sync
     const APPS_SCRIPT_URL = "";
 
-    // Direct Google Sheet "Call Details" endpoint (No API Key needed)
+    // Direct Google Sheet "Call Details" CSV feed (Reads all rows accurately without API key)
     const SHEET_ID = "1DZ6jAnqnGYfrk8xGZWgT680oc3Vv0W54-Ph05IcfYI8";
     const SHEET_NAME = "Call Details";
-    const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+    const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
 
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const DEFAULT_SUPERVISORS = [
@@ -345,43 +345,94 @@
       return `${MONTH_NAMES[idx] || m} ${y}`;
     }
 
-    function normalizeDate(rawVal, formattedVal) {
-      if (typeof rawVal === "string" && rawVal.startsWith("Date(")) {
-        const nums = rawVal.match(/\d+/g).map(Number);
+    // Robust CSV parser supporting quoted commas
+    function parseCSVRows(csvText) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+
+        if (ch === '"' && inQuotes && next === '"') {
+          field += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          row.push(field.trim());
+          field = "";
+        } else if ((ch === '
+' || ch === '
+') && !inQuotes) {
+          if (ch === '
+' && next === '
+') i++;
+          row.push(field.trim());
+          if (row.some(cell => cell !== "")) rows.push(row);
+          row = [];
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+      if (field !== "" || row.length > 0) {
+        row.push(field.trim());
+        if (row.some(cell => cell !== "")) rows.push(row);
+      }
+      return rows;
+    }
+
+    function normalizeDate(rawVal) {
+      const str = String(rawVal || "").trim();
+      if (!str) return "";
+
+      if (str.startsWith("Date(")) {
+        const nums = str.match(/\d+/g).map(Number);
         if (nums.length >= 3) {
-          const y = nums[0];
-          const m = nums[1] + 1;
-          const d = nums[2];
-          return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          return `${nums[0]}-${String(nums[1] + 1).padStart(2, "0")}-${String(nums[2]).padStart(2, "0")}`;
         }
       }
 
-      const str = String(formattedVal || rawVal || "").trim();
-      if (!str) return "";
-
-      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
-        return str.slice(0, 10);
+      // YYYY-MM-DD or YYYY/MM/DD
+      const ymd = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (ymd) {
+        return `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
       }
 
-      const dmyMatch = str.match(/^(\d{1,2})[-\/\s]([A-Za-z]{3,9})[-\/\s](\d{2,4})$/);
-      if (dmyMatch) {
-        const day = dmyMatch[1].padStart(2, "0");
-        const monStr = dmyMatch[2].slice(0, 3).toLowerCase();
+      // DD-MMM-YY or DD-MMM-YYYY (e.g., 1-Nov-26, 24-Nov-2026)
+      const dmyMon = str.match(/^(\d{1,2})[-\/\s]([A-Za-z]{3,9})[-\/\s](\d{2,4})$/);
+      if (dmyMon) {
+        const day = dmyMon[1].padStart(2, "0");
+        const monStr = dmyMon[2].slice(0, 3).toLowerCase();
         const monIdx = MONTH_NAMES.findIndex(m => m.toLowerCase() === monStr);
-        let year = dmyMatch[3];
+        let year = dmyMon[3];
         if (year.length === 2) year = "20" + year;
         if (monIdx !== -1) {
           return `${year}-${String(monIdx + 1).padStart(2, "0")}-${day}`;
         }
       }
 
+      // MM/DD/YYYY or DD/MM/YYYY
+      const slash = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+      if (slash) {
+        let p1 = parseInt(slash[1], 10);
+        let p2 = parseInt(slash[2], 10);
+        let year = slash[3];
+        if (year.length === 2) year = "20" + year;
+        let month = p1;
+        let day = p2;
+        if (p1 > 12) { day = p1; month = p2; }
+        return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      }
+
       const parsed = new Date(str);
       if (!isNaN(parsed.getTime())) {
         let y = parsed.getFullYear();
         if (y < 2010) y += 100;
-        const m = String(parsed.getMonth() + 1).padStart(2, "0");
-        const d = String(parsed.getDate()).padStart(2, "0");
-        return `${y}-${m}-${d}`;
+        return `${y}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
       }
 
       return "";
@@ -485,7 +536,7 @@
           if (json && Array.isArray(json.calls)) {
             dashboardData.calls = json.calls.map(c => ({
               ...c,
-              date: normalizeDate(c.date, c.date)
+              date: normalizeDate(c.date)
             })).filter(c => c.date && c.msisdn);
             if (Array.isArray(json.alignment)) dashboardData.alignment = json.alignment;
             if (Array.isArray(json.supervisors) && json.supervisors.length) dashboardData.supervisors = json.supervisors;
@@ -496,56 +547,57 @@
         }
       }
 
-      // 2. Try Direct Google Sheet "Call Details" GViz feed
+      // 2. Direct Google Sheet "Call Details" CSV feed (Reads all rows cleanly without loss)
       if (!loaded) {
         try {
-          const res = await fetch(`${GVIZ_URL}&_=${Date.now()}`);
-          const text = await res.text();
-          const start = text.indexOf("{");
-          const end = text.lastIndexOf("}");
-          if (start !== -1 && end !== -1) {
-            const parsed = JSON.parse(text.substring(start, end + 1));
-            const rows = (parsed.table && parsed.table.rows) || [];
-            const calls = [];
+          const res = await fetch(`${SHEET_CSV_URL}&_=${Date.now()}`);
+          if (res.ok) {
+            const csvText = await res.text();
+            if (!csvText.trim().startsWith("<!DOCTYPE")) {
+              const rows = parseCSVRows(csvText);
+              const calls = [];
 
-            rows.forEach(r => {
-              const c = r.c || [];
-              const dateStr = normalizeDate(c[0] ? c[0].v : "", c[0] ? c[0].f : "");
-              const col1 = c[1] ? String(c[1].f || c[1].v || "").trim() : "";
-              const col2 = c[2] ? String(c[2].f || c[2].v || "").trim() : "";
-              if (!dateStr || (!col1 && !col2)) return;
+              for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                const dateStr = normalizeDate(r[0]);
+                const col1 = String(r[1] || "").trim();
+                const col2 = String(r[2] || "").trim();
+                if (!dateStr || (!col1 && !col2)) continue;
 
-              let msisdn = col1;
-              let avaya = col2;
-              if (col1.length <= 7 && col2.length >= 9) {
-                avaya = col1;
-                msisdn = col2;
+                // Sheet "Call Details" has [Date, AVAYA ID, Dialed MSISDN, ...]
+                // Excel/Apps Script may have [Date, Dialed MSISDN, AVAYA ID, ...]
+                let avaya = col1;
+                let msisdn = col2;
+                if (col1.length >= 8 && col2.length <= 7) {
+                  msisdn = col1;
+                  avaya = col2;
+                }
+
+                calls.push({
+                  date: dateStr,
+                  msisdn: msisdn,
+                  avaya: avaya,
+                  csaName: String(r[3] || "").trim(),
+                  teamLeader: String(r[4] || "").trim(),
+                  skill: String(r[5] || "Mass").trim() || "Mass",
+                  supervisorInCall: String(r[6] || "").trim(),
+                  callType: String(r[7] || "Inbound").trim() || "Inbound",
+                  remarks: String(r[8] || "").trim()
+                });
               }
 
-              calls.push({
-                date: dateStr,
-                msisdn: msisdn,
-                avaya: avaya,
-                csaName: c[3] ? String(c[3].v || "").trim() : "",
-                teamLeader: c[4] ? String(c[4].v || "").trim() : "",
-                skill: c[5] ? String(c[5].v || "").trim() : "Mass",
-                supervisorInCall: c[6] ? String(c[6].v || "").trim() : "",
-                callType: c[7] ? String(c[7].v || "").trim() : "Inbound",
-                remarks: c[8] ? String(c[8].v || "").trim() : ""
-              });
-            });
-
-            if (calls.length > 0) {
-              dashboardData.calls = calls;
-              loaded = true;
+              if (calls.length > 0) {
+                dashboardData.calls = calls;
+                loaded = true;
+              }
             }
           }
         } catch (e) {
-          console.warn("Direct Sheet fetch failed:", e);
+          console.warn("Direct Sheet CSV fetch failed:", e);
         }
       }
 
-      // 3. Load from GitHub data.json (auto-synced by Apps.txt)
+      // 3. Fallback to GitHub data.json
       if (!loaded) {
         try {
           const res = await fetch(`./data.json?t=${Date.now()}`);
@@ -553,7 +605,7 @@
           if (json && Array.isArray(json.calls)) {
             dashboardData.calls = json.calls.map(c => ({
               ...c,
-              date: normalizeDate(c.date, c.date)
+              date: normalizeDate(c.date)
             })).filter(c => c.date && c.msisdn);
             if (Array.isArray(json.alignment)) dashboardData.alignment = json.alignment;
             if (Array.isArray(json.supervisors) && json.supervisors.length) dashboardData.supervisors = json.supervisors;
@@ -571,7 +623,7 @@
       if (syncText && syncDot) {
         if (loaded) {
           syncDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-          syncText.innerText = `Instant Sync Active • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+          syncText.innerText = `Instant Sync Active (${dashboardData.calls.length} total) • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
         } else {
           syncDot.className = "w-2 h-2 rounded-full bg-amber-400";
           syncText.innerText = "Check Sheet Sharing / data.json";
@@ -579,7 +631,6 @@
       }
     }
 
-    // Strictly filter calls by selected month (Default = Current Month)
     function getMonthCalls() {
       const select = document.getElementById("activeMonthSelect");
       const selectedMonth = select ? select.value : getCurrentMonthKey();
@@ -722,19 +773,29 @@
       `).join("");
     }
 
+    // 2B. TEAM WISE TRANSFER (Original Horizontal Gradient Bar Chart)
     function renderTeamLeaderChart(monthCalls) {
       const tlMap = {};
+      dashboardData.supervisors.forEach(s => { tlMap[s] = 0; });
+
       monthCalls.forEach(c => {
         const tl = c.teamLeader || "Unknown";
         tlMap[tl] = (tlMap[tl] || 0) + 1;
       });
 
-      const sorted = Object.entries(tlMap).sort((a, b) => b[1] - a[1]);
-      const labels = sorted.length ? sorted.map(x => x[0]) : ["No Data"];
-      const values = sorted.length ? sorted.map(x => x[1]) : [0];
+      const sorted = Object.entries(tlMap)
+        .filter(([name, cnt]) => cnt > 0 || dashboardData.supervisors.includes(name))
+        .sort((a, b) => b[1] - a[1]);
+
+      const labels = sorted.map(x => x[0]);
+      const values = sorted.map(x => x[1]);
 
       const ctx = document.getElementById("tlImpactChart").getContext("2d");
       if (tlChartInstance) tlChartInstance.destroy();
+
+      const grad = ctx.createLinearGradient(0, 0, 500, 0);
+      grad.addColorStop(0, "#8b5cf6");
+      grad.addColorStop(1, "#00f2fe");
 
       tlChartInstance = new Chart(ctx, {
         type: "bar",
@@ -743,24 +804,39 @@
           datasets: [{
             label: "Transfers",
             data: values,
-            backgroundColor: "rgba(139, 92, 246, 0.75)",
-            borderColor: "#8b5cf6",
-            borderWidth: 1,
-            borderRadius: 6
+            backgroundColor: grad,
+            borderRadius: 6,
+            barThickness: 16
           }]
         },
         options: {
+          indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0f172a",
+              borderColor: "#00f2fe",
+              borderWidth: 1
+            }
+          },
           scales: {
-            x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { color: "#94a3b8", stepSize: 1 }, grid: { color: "rgba(148,163,184,0.1)" } }
+            x: {
+              beginAtZero: true,
+              ticks: { color: "#94a3b8", stepSize: 5 },
+              grid: { color: "rgba(148,163,184,0.1)" }
+            },
+            y: {
+              ticks: { color: "#e2e8f0", font: { size: 11, weight: "600" } },
+              grid: { display: false }
+            }
           }
         }
       });
     }
 
+    // 2C. CALL TREND (Original 30 Days Grouped Bar View: Inbound vs Outbound)
     function renderDailyTrendChart(monthCalls, selectedMonth) {
       const targetMonth = selectedMonth === "ALL" ? getCurrentMonthKey() : selectedMonth;
       const [yr, mo] = targetMonth.split("-").map(Number);
@@ -774,7 +850,7 @@
 
       for (let d = 1; d <= daysInMonth; d++) {
         const dateKey = `${yr}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        labels.push(`${MONTH_NAMES[mo - 1]} ${d}`);
+        labels.push(`${d} ${MONTH_NAMES[mo - 1]}`);
         const dayCalls = monthCalls.filter(c => c.date === dateKey);
         inboundSeries.push(dayCalls.filter(c => (c.callType || "").toLowerCase() !== "outbound").length);
         outboundSeries.push(dayCalls.filter(c => (c.callType || "").toLowerCase() === "outbound").length);
@@ -788,18 +864,53 @@
         data: {
           labels,
           datasets: [
-            { label: "Inbound", data: inboundSeries, backgroundColor: "#00f2fe", borderRadius: 4 },
-            { label: "Outbound", data: outboundSeries, backgroundColor: "#8b5cf6", borderRadius: 4 }
+            {
+              label: "Inbound",
+              data: inboundSeries,
+              backgroundColor: "#00f2fe",
+              borderRadius: 4,
+              barPercentage: 0.75,
+              categoryPercentage: 0.75
+            },
+            {
+              label: "Outbound",
+              data: outboundSeries,
+              backgroundColor: "#8b5cf6",
+              borderRadius: 4,
+              barPercentage: 0.75,
+              categoryPercentage: 0.75
+            }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
           scales: {
-            x: { stacked: true, ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } },
-            y: { stacked: true, beginAtZero: true, ticks: { color: "#94a3b8", stepSize: 1 }, grid: { color: "rgba(148,163,184,0.1)" } }
+            x: {
+              stacked: false,
+              ticks: { color: "#94a3b8", font: { size: 10 } },
+              grid: { display: false }
+            },
+            y: {
+              stacked: false,
+              beginAtZero: true,
+              ticks: { color: "#94a3b8", stepSize: 2 },
+              grid: { color: "rgba(148,163,184,0.1)" }
+            }
           },
-          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } }
+          plugins: {
+            legend: {
+              position: "top",
+              align: "end",
+              labels: { color: "#cbd5e1", usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: "#0f172a",
+              borderColor: "#00f2fe",
+              borderWidth: 1
+            }
+          }
         }
       });
     }
